@@ -1,0 +1,234 @@
+@import "tailwindcss";
+@import "@fontsource-variable/archivo/wdth.css";
+
+:root {
+  color-scheme: light;
+  --paper: #f3f5f8;
+  --sheet: #ffffff;
+  --ink: #10233f;
+  --muted: #51617a;
+  --line: #cfd7e3;
+  --cobalt: #1f4fd8;
+  --on-cobalt: #ffffff;
+  --verdigris: #008066;
+  --copper: #a8551b;
+  --danger: #b3261e;
+  --engrave: #1f4fd8;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --paper: #0d1b30;
+    --sheet: #14263f;
+    --ink: #e8eef8;
+    --muted: #a5b4cb;
+    --line: #2e4361;
+    --cobalt: #8eacff;
+    --on-cobalt: #0d1b30;
+    --verdigris: #1fa08c;
+    --copper: #c9752f;
+    --danger: #ff9a90;
+    --engrave: #6f95ff;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #0d1b30;
+  --sheet: #14263f;
+  --ink: #e8eef8;
+  --muted: #a5b4cb;
+  --line: #2e4361;
+  --cobalt: #8eacff;
+  --on-cobalt: #0d1b30;
+  --verdigris: #1fa08c;
+  --copper: #c9752f;
+  --danger: #ff9a90;
+  --engrave: #6f95ff;
+}
+
+@theme inline {
+  --font-sans: "Archivo Variable", system-ui, sans-serif;
+  --color-paper: var(--paper);
+  --color-sheet: var(--sheet);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-cobalt: var(--cobalt);
+  --color-on-cobalt: var(--on-cobalt);
+  --color-verdigris: var(--verdigris);
+  --color-copper: var(--copper);
+  --color-danger: var(--danger);
+}
+
+@layer base {
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
+  }
+  h1 {
+    font-size: 1.75rem;
+    line-height: 1.15;
+    font-weight: 640;
+    font-stretch: 112%;
+    letter-spacing: -0.01em;
+  }
+  h2 {
+    font-size: 1.1875rem;
+    line-height: 1.3;
+    font-weight: 620;
+    font-stretch: 106%;
+  }
+  :focus-visible {
+    outline: 3px solid var(--cobalt);
+    outline-offset: 2px;
+  }
+  p {
+    max-width: 68ch;
+    text-wrap: pretty;
+  }
+  a {
+    text-underline-offset: 0.2em;
+  }
+}
+
+@layer components {
+  .link {
+    color: var(--cobalt);
+    text-decoration: underline;
+  }
+  .btn {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    padding: 0.5rem 1.125rem;
+    border-radius: 4px;
+    font-weight: 600;
+    background: var(--cobalt);
+    color: var(--on-cobalt);
+    cursor: pointer;
+  }
+  .btn:disabled {
+    opacity: 0.6;
+    cursor: progress;
+  }
+  .btn-quiet {
+    background: transparent;
+    color: var(--ink);
+    box-shadow: inset 0 0 0 1px var(--muted);
+  }
+  .field {
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--muted);
+    border-radius: 4px;
+    background: var(--sheet);
+    color: var(--ink);
+  }
+  .sheet {
+    background: var(--sheet);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 1.25rem;
+  }
+  .table-wrap {
+    overflow-x: auto;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  th {
+    text-align: start;
+    font-weight: 500;
+    color: var(--muted);
+  }
+  th,
+  td {
+    padding: 0.625rem 1rem 0.625rem 0;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+  .num {
+    text-align: end;
+  }
+  :is(th, td):last-child {
+    padding-inline-end: 0;
+  }
+  .hero-title {
+    font-size: clamp(2.25rem, 6vw, 4rem);
+    line-height: 1.02;
+    font-weight: 660;
+    font-stretch: 122%;
+    letter-spacing: -0.02em;
+    max-width: 15ch;
+  }
+  .guilloche path {
+    fill: none;
+    stroke: var(--engrave);
+    stroke-width: 0.6;
+    stroke-opacity: 0.55;
+    stroke-dasharray: 1;
+    animation: engrave 2.4s ease-out both;
+  }
+  .chart-line {
+    fill: none;
+    stroke: var(--cobalt);
+    stroke-width: 2;
+    stroke-linejoin: round;
+  }
+  .swatch {
+    display: inline-block;
+    inline-size: 0.75rem;
+    block-size: 0.75rem;
+    border-radius: 2px;
+  }
+}
+@media (max-width: 47.99rem) {
+  .stack thead {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .stack tr {
+    display: grid;
+    padding-block: 0.75rem;
+    border-bottom: 1px solid var(--line);
+  }
+  .stack th,
+  .stack td {
+    display: flex;
+    max-width: none;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.125rem 0;
+    border: 0;
+    text-align: end;
+    overflow-wrap: anywhere;
+  }
+  .stack :is(th, td)::before {
+    content: attr(data-label);
+    flex: none;
+    font-weight: 400;
+    color: var(--muted);
+  }
+}
+@keyframes engrave {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .guilloche path {
+    animation: none;
+  }
+}

@@ -1,0 +1,10 @@
+node_modules
+.env
+.env.*
+!.env.example
+.local
+.next
+coverage
+test-results
+playwright-report
+packages/db/src/generated

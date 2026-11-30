@@ -1,0 +1,39 @@
+{
+  "files": {
+    "includes": [
+      "**",
+      "!**/generated",
+      "!.local",
+      "!**/node_modules",
+      "!**/.next",
+      "!**/next-env.d.ts",
+      "!**/test-results",
+      "!docs",
+      "!**/*.sql"
+    ]
+  },
+  "formatter": {
+    "indentStyle": "space",
+    "lineWidth": 120
+  },
+  "linter": {
+    "enabled": true
+  },
+  "css": {
+    "parser": {
+      "tailwindDirectives": true
+    }
+  },
+  "overrides": [
+    {
+      "includes": ["apps/web/components/tables.tsx"],
+      "linter": {
+        "rules": {
+          "a11y": {
+            "noRedundantRoles": "off"
+          }
+        }
+      }
+    }
+  ]
+}

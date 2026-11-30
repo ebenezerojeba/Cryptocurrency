@@ -1,0 +1,53 @@
+{
+  "name": "crypto-platform",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "db:setup": "node scripts/db.ts setup",
+    "db:start": "node scripts/db.ts start",
+    "db:stop": "node scripts/db.ts stop",
+    "db:migrate": "node scripts/db.ts migrate",
+    "db:generate": "node scripts/db.ts generate",
+    "admin:bootstrap": "node scripts/bootstrap-admin.ts",
+    "db:anchor": "node scripts/anchor.ts",
+    "dev:web": "node scripts/app.ts web dev",
+    "build:web": "node scripts/app.ts web build",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p apps/web",
+    "test": "node scripts/test.ts",
+    "test:e2e": "npm run build:web && playwright test",
+    "check": "npm run lint && npm run typecheck && npm test"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.9",
+    "@types/node": "26.6.11",
+    "@types/nodemailer": "8.0.2",
+    "@types/pg": "8.23.1",
+    "prisma": "7.10.1",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2",
+    "@playwright/test": "1.65.1",
+    "@axe-core/playwright": "^4.10.0",
+    "@types/qrcode": "^1.5.0"
+  },
+  "dependencies": {
+    "@node-rs/argon2": "2.2.2",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "libphonenumber-js": "1.13.17",
+    "nodemailer": "10.6.2",
+    "otpauth": "9.6.0",
+    "pg": "8.23.1"
+  },
+  "overrides": {
+    "effect": "3.22.5"
+  }
+}
