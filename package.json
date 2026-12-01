@@ -18,12 +18,15 @@
     "admin:bootstrap": "node scripts/bootstrap-admin.ts",
     "db:anchor": "node scripts/anchor.ts",
     "dev:web": "node scripts/app.ts web dev",
+    "dev:admin": "node scripts/app.ts admin dev",
+    "dev:worker": "node scripts/app.ts worker dev",
+    "build:admin": "node scripts/app.ts admin build",
     "build:web": "node scripts/app.ts web build",
     "lint": "biome check .",
     "format": "biome check --write .",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p apps/web",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p apps/web && tsc --noEmit -p apps/admin",
     "test": "node scripts/test.ts",
-    "test:e2e": "npm run build:web && playwright test",
+    "test:e2e": "npm run build:web && npm run build:admin && playwright test",
     "check": "npm run lint && npm run typecheck && npm test"
   },
   "devDependencies": {

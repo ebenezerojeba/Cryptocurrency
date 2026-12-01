@@ -87,6 +87,7 @@ const heldUntil = async () =>
     .rows[0]?.t;
 
 beforeAll(async () => {
+  await owner.query("update jurisdictions set registration_enabled = false");
   await owner.query(
     "update jurisdictions set registration_enabled = true, legal_evidence = 'TEST ONLY evidence' where code in ('GB', 'DE')",
   );

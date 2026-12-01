@@ -22,7 +22,8 @@ export type AdminErrorCode =
   | "STALE"
   | "KYC_INCOMPLETE"
   | "CONFLICTING_ROLES"
-  | "LAST_SUPER_ADMINS";
+  | "LAST_SUPER_ADMINS"
+  | "SANDBOX_ON_REAL_NETWORK";
 
 export class AdminError extends Error {
   readonly code: AdminErrorCode;
@@ -39,10 +40,19 @@ export type ApprovalKind =
   | "JURISDICTION_OPEN"
   | "LEGAL_PUBLISH"
   | "KYC_APPROVE_FLAGGED"
-  | "LEDGER_REVERSAL";
+  | "LEDGER_REVERSAL"
+  | "ASSET_CREATE"
+  | "ASSET_SET"
+  | "NETWORK_CREATE"
+  | "NETWORK_SET"
+  | "VAULT_REGISTER"
+  | "PAIR_CREATE"
+  | "PAIR_SET"
+  | "JURISDICTION_DEPOSITS"
+  | "LAUNCH_ITEM";
 
 const CODES =
-  /^(UNAUTHENTICATED|FORBIDDEN|REAUTH_REQUIRED|INVALID_TOKEN|INVALID_INPUT|NOT_FOUND|NOT_PENDING|SELF_APPROVAL|REQUESTER_INELIGIBLE|APPROVAL_REQUIRED|STALE|KYC_INCOMPLETE|CONFLICTING_ROLES|LAST_SUPER_ADMINS)\b/;
+  /^(UNAUTHENTICATED|FORBIDDEN|REAUTH_REQUIRED|INVALID_TOKEN|INVALID_INPUT|NOT_FOUND|NOT_PENDING|SELF_APPROVAL|REQUESTER_INELIGIBLE|APPROVAL_REQUIRED|STALE|KYC_INCOMPLETE|CONFLICTING_ROLES|LAST_SUPER_ADMINS|SANDBOX_ON_REAL_NETWORK)\b/;
 
 function translate(e: unknown): unknown {
   const { message = "", code = "", constraint = "" } = e as { message?: string; code?: string; constraint?: string };
@@ -291,7 +301,9 @@ export function createAdmin({ pool, encryptionKey, origin, issuer, now = Date.no
     return {
       user,
       balances: await q(
-        "select asset_network_id, kind, balance::text from ledger_accounts where user_id = $1 order by 1, 2",
+        `select l.asset_network_id, l.kind, l.balance::text, s.symbol, w.name as network, n.decimals
+       from ledger_accounts l join asset_networks n on n.id = l.asset_network_id join assets s on s.id = n.asset_id
+       join networks w on w.id = n.network_id where l.user_id = $1 order by s.symbol, w.name, l.kind`,
       ),
       kyc: await q("select * from kyc_records where user_id = $1 order by created_at desc"),
       restrictions: await q("select * from user_restrictions where user_id = $1 order by created_at desc"),
@@ -300,7 +312,11 @@ export function createAdmin({ pool, encryptionKey, origin, issuer, now = Date.no
   }
 
   const kycQueue = (token: string) =>
-    read(token, "kyc.review", "select * from kyc_records where status = 'IN_REVIEW' order by created_at");
+    read(
+      token,
+      "kyc.review",
+      "select k.*, u.email from kyc_records k join users u on u.id = k.user_id where k.status = 'IN_REVIEW' order by k.created_at",
+    );
   const overdueReviews = (token: string) =>
     read(
       token,
@@ -311,17 +327,83 @@ export function createAdmin({ pool, encryptionKey, origin, issuer, now = Date.no
     read(
       token,
       "approvals.read",
-      `select r.*, k.approvals as needed, r.status = 'PENDING' and r.expires_at <= clock_timestamp() as expired,
-              (select count(*)::int from approval_votes v where v.request_id = r.id and v.approve) as approved
-       from approval_requests r join approval_kinds k using (kind) order by r.created_at desc limit 200`,
+      `select r.*, k.approvals as needed, k.permission, a.email as requester,
+              (select json_build_object('symbol', s.symbol, 'network', w.name, 'decimals', n.decimals) from asset_networks n
+                 join assets s on s.id = n.asset_id join networks w on w.id = n.network_id
+                 where n.id::text = r.payload->>'pairId') as pair,
+              (select symbol from assets s where s.id::text = r.payload->>'assetId') as asset,
+              (select name || case when is_test then ' (test)' else '' end from networks w where w.id::text = r.payload->>'networkId') as network,
+              coalesce((select email from admin_users x where x.id::text = r.payload->>'adminId'),
+                       (select d.kind || ', ' || d.jurisdiction || ', version ' || d.version || E':\\n' || d.body
+                          from legal_documents d where d.id::text = r.payload->>'documentId'),
+                       (select u.email || ', flags: ' || array_to_string(q.flags, ', ') from kyc_records q
+                          join users u on u.id = q.user_id where q.id::text = r.payload->>'recordId')) as subject,
+              r.status = 'PENDING' and r.expires_at <= clock_timestamp() as expired,
+              (select coalesce(json_agg(json_build_object('adminId', v.admin_id, 'email', b.email, 'approve', v.approve, 'note', v.note)
+                 order by v.at), '[]') from approval_votes v join admin_users b on b.id = v.admin_id where v.request_id = r.id) as votes
+       from approval_requests r join approval_kinds k using (kind) join admin_users a on a.id = r.requested_by
+       order by (r.status = 'PENDING' and r.expires_at > clock_timestamp()) desc, r.created_at desc limit 200`,
     );
   const auditLog = (token: string, limit = 100) =>
     read(
       token,
       "audit.read",
-      "select seq, at, actor_type, actor_id, action, target, detail from audit_logs order by seq desc limit $1",
+      `select l.seq, l.at, l.actor_type, l.actor_id, l.action, l.target, l.detail, coalesce(a.email, u.email) as actor_email
+       from audit_logs l left join admin_users a on l.actor_type = 'ADMIN' and a.id = l.actor_id
+       left join users u on l.actor_type = 'CUSTOMER' and u.id = l.actor_id order by l.seq desc limit $1`,
       [Math.min(Math.max(limit, 1), 500)],
     );
+  const listJurisdictions = (token: string) =>
+    read(token, "jurisdictions.manage", "select * from jurisdictions order by registration_enabled desc, code");
+  const listLegal = (token: string) =>
+    read(
+      token,
+      "legal.manage",
+      "select id, kind, jurisdiction, version, body, published_at from legal_documents order by jurisdiction, kind, version desc",
+    );
+  async function assets(token: string) {
+    const list = (text: string) => read(token, "assets.manage", text);
+    return {
+      assets: await list("select * from assets order by symbol"),
+      networks: await list("select * from networks order by code"),
+      vaults: await list("select * from custody_vaults order by label"),
+      pairs: await list(
+        `select n.id, n.asset_id, n.network_id, n.contract_address, n.decimals, n.required_confirmations, n.min_deposit::text,
+                n.min_withdrawal::text, n.withdrawal_fee::text, n.deposits_enabled, n.withdrawals_enabled, n.vault_id, n.version,
+                s.symbol, s.active and w.active as live, w.name as network, w.is_test, v.provider,
+                (select count(*)::int from deposit_address_requests q where q.asset_network_id = n.id and q.status = 'PENDING') as waiting,
+                (select max(q.last_error) from deposit_address_requests q where q.asset_network_id = n.id and q.status = 'PENDING') as last_error
+         from asset_networks n join assets s on s.id = n.asset_id join networks w on w.id = n.network_id
+         left join custody_vaults v on v.id = n.vault_id order by s.symbol, w.name`,
+      ),
+    };
+  }
+  async function launch(token: string) {
+    const items = await read(token, "launch.manage", "select * from launch_items order by item");
+    const [state] = await read(token, "launch.manage", "select launch_ready() as ready, is_production() as production");
+    return { items, ready: state.ready as boolean, production: state.production as boolean };
+  }
+  async function overview(token: string) {
+    const [counts] = await read(
+      token,
+      "users.read",
+      `select (select count(*)::int from users) as users,
+              (select count(*)::int from users u where user_kyc_approved(u.id)) as verified,
+              (select count(*)::int from users where status = 'SUSPENDED') as suspended,
+              (select count(*)::int from kyc_records where status = 'IN_REVIEW') as kyc_waiting,
+              (select count(*)::int from user_restrictions where lifted_at is null and review_at <= clock_timestamp()) as overdue,
+              (select count(*)::int from approval_requests where status = 'PENDING' and expires_at > clock_timestamp()) as approvals`,
+    );
+    const jobs = await read(token, "users.read", "select * from worker_jobs order by name");
+    const custody = await read(
+      token,
+      "users.read",
+      `select s.symbol, w.name as network, n.decimals, l.kind, sum(l.balance)::text as amount
+       from ledger_accounts l join asset_networks n on n.id = l.asset_network_id join assets s on s.id = n.asset_id
+       join networks w on w.id = n.network_id group by 1, 2, 3, 4 order by 1, 2, 4`,
+    );
+    return { counts, jobs, custody };
+  }
   const listAdmins = (token: string) =>
     read(
       token,
@@ -359,6 +441,15 @@ export function createAdmin({ pool, encryptionKey, origin, issuer, now = Date.no
     overdueReviews,
     listApprovals,
     auditLog,
+    assets,
+    launch,
+    pauseDeposits: action<[pairId: string, reason: string], void>("pause_deposits", 2),
+    deactivateAsset: action<[assetId: string, reason: string], void>("deactivate_asset", 2),
+    deactivateNetwork: action<[networkId: string, reason: string], void>("deactivate_network", 2),
+    closeDeposits: action<[code: string, reason: string], void>("jurisdiction_close_deposits", 2),
+    listJurisdictions,
+    listLegal,
+    overview,
     listAdmins,
   };
 }

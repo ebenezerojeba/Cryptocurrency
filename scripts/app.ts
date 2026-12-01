@@ -7,15 +7,30 @@ import { join, resolve } from "node:path";
 const ALLOWED: Record<string, string[]> = {
   web: ["APP_ENV", "DATABASE_URL_WEB", "FIELD_ENCRYPTION_KEY_WEB", "WEB_ORIGIN", "TRUSTED_PROXY_HOPS"],
   admin: ["APP_ENV", "DATABASE_URL_ADMIN", "FIELD_ENCRYPTION_KEY_ADMIN", "ADMIN_ORIGIN", "TRUSTED_PROXY_HOPS"],
+  worker: [
+    "APP_ENV",
+    "DATABASE_URL_WORKER",
+    "SMTP_URL",
+    "MAIL_FROM",
+    "MAIL_FOLDER",
+    "PRICE_API_KEY",
+    "KYC_PROVIDER",
+    "KYC_API_KEY",
+    "KYC_WEBHOOK_SECRET",
+    "MARKET_DATA",
+    "CUSTODY_PROVIDER",
+    "CUSTODY_READ_API_KEY",
+    "WORKER_PORT",
+  ],
 };
 const ALL_SECRETS =
-  /^(DATABASE_URL|FIELD_ENCRYPTION|AUTH_|SMTP_|KYC_|AML_|PRICE_|FX_|RPC_|CUSTODY_|ANCHOR_|.*_ORIGIN$)/;
+  /^(DATABASE_URL|FIELD_ENCRYPTION|AUTH_|SMTP_|KYC_|AML_|PRICE_|FX_|RPC_|CUSTODY_|ANCHOR_|MAIL_FROM|.*_ORIGIN$)/;
 const PORTS: Record<string, string> = { web: "3000", admin: "3001" };
 
 const [app = "", command = "dev", port] = process.argv.slice(2);
 const allowed = ALLOWED[app];
 if (!allowed || !["dev", "build", "start"].includes(command)) {
-  console.error("Usage: node scripts/app.ts web|admin dev|build|start [port]");
+  console.error("Usage: node scripts/app.ts web|admin|worker dev|build|start [port]");
   process.exit(1);
 }
 const real = realpathSync.native(resolve(import.meta.dirname, ".."));
@@ -26,8 +41,12 @@ const env = Object.fromEntries(
 ) as NodeJS.ProcessEnv;
 env.NEXT_TELEMETRY_DISABLED = "1";
 
-const args = [join(root, "node_modules/next/dist/bin/next"), command];
-if (command !== "build") args.push("-p", port ?? PORTS[app] ?? "3000", "-H", "127.0.0.1");
-spawn(process.execPath, args, { cwd: join(root, "apps", app), env, stdio: "inherit" }).on("exit", (code) => {
+const args =
+  app === "worker" ? [join(root, "apps/worker/src/main.ts")] : [join(root, "node_modules/next/dist/bin/next"), command];
+if (app !== "worker" && command !== "build") args.push("-p", port ?? PORTS[app] ?? "3000", "-H", "127.0.0.1");
+const cwd = app === "worker" ? root : join(root, "apps", app);
+const child = spawn(process.execPath, args, { cwd, env, stdio: "inherit" });
+for (const signal of ["SIGINT", "SIGTERM"] as const) process.on(signal, () => child.kill(signal));
+child.on("exit", (code) => {
   process.exitCode = code ?? 1;
 });

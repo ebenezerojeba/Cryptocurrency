@@ -1,3 +1,4 @@
+import { localPath, readSiteConfig } from "@platform/http";
 import { describe, expect, it } from "vitest";
 import { clientIp, readConfig } from "../lib/config.ts";
 import { money, units } from "../lib/format.ts";
@@ -50,5 +51,30 @@ describe("amounts", () => {
     expect(units("123456789012345678901234567890", 18)).toBe("123,456,789,012.34567890123456789");
     expect(units("1234567", 0)).toBe("1,234,567");
     expect(money("9007199254740993.25", "USD", "en")).toBe("$9,007,199,254,740,993.25");
+  });
+});
+
+describe("return paths", () => {
+  it("stay on this site", () => {
+    expect(localPath("/users/1-a_b")).toBe("/users/1-a_b");
+    for (const bad of [
+      "//evil.example",
+      "https://evil.example",
+      "/\\evil.example",
+      "/a?b=c",
+      "/a#b",
+      "",
+      null,
+      ["/a"],
+      "javascript:alert(1)",
+      "/%2f/evil",
+    ]) {
+      expect(localPath(bad), String(bad)).toBe("/");
+    }
+  });
+});
+describe("administrator configuration", () => {
+  it("uses its own key, origin and database, and no one else's", () => {
+    expect(() => readSiteConfig(good, "ADMIN")).toThrow(/FIELD_ENCRYPTION_KEY_ADMIN/);
   });
 });

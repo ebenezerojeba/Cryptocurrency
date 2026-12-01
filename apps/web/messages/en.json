@@ -17,7 +17,12 @@
     "skip": "Skip to content",
     "more": "More"
   },
-  "theme": { "label": "Theme", "light": "Light", "dark": "Dark", "system": "System" },
+  "theme": {
+    "label": "Theme",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System"
+  },
   "home": {
     "title": "Crypto custody you can check, line by line",
     "lead": "Every coin you hold is recorded in a ledger that always balances. You can see what is free, what is invested and what is on its way out, for each asset and network.",
@@ -150,13 +155,58 @@
     "network": "Network",
     "available": "Available",
     "invested": "Invested",
-    "held": "Reserved for withdrawal"
+    "held": "Reserved for withdrawal",
+    "balances": "Balances held for you",
+    "external": "Your own wallets",
+    "externalIntro": "Connect a wallet you control to prove that it is yours. A connected wallet is not a deposit: its coins are not part of your balance, and we can never move them. We never ask for a private key or seed phrase.",
+    "proven": "Ownership proven {time}",
+    "remove": "Remove",
+    "none": "No wallet was found in this browser. Install an Ethereum wallet extension, then reload this page.",
+    "connect": "Connect",
+    "declined": "The wallet declined the request or could not complete it. Nothing was changed.",
+    "done": "Wallet connected.",
+    "error": {
+      "INVALID_ADDRESS": "The wallet returned an address that is not valid.",
+      "UNSUPPORTED_NETWORK": "The network selected in your wallet is not supported. Switch networks in the wallet and try again.",
+      "INVALID_SIGNATURE": "The signature does not match that wallet. Smart-contract wallets are not supported yet.",
+      "EXPIRED": "That request expired or was already used. Start again.",
+      "IN_USE": "That wallet is already connected to an account.",
+      "LIMIT": "You have reached the limit. Remove a wallet, or wait 10 minutes and try again."
+    }
   },
   "deposits": {
     "title": "Deposits",
-    "empty": "Deposits are not open yet. When they open, your own deposit address for each asset and network will be shown here."
+    "empty": "No assets are open for deposits yet. When they open, your own deposit address for each asset and network will be shown here.",
+    "intro": "Choose an asset and the network you will send it on. Each network has its own address.",
+    "choose": "Deposit {symbol} on {network}",
+    "sandbox": "TEST ONLY. This is not a real deposit address. Do not send real funds: they would be lost.",
+    "create": "Create my deposit address",
+    "createNote": "This creates a deposit address for {symbol} on {network} that belongs only to you.",
+    "creating": "Your address is being created. This usually takes a few seconds.",
+    "address": "Your {symbol} address on {network}",
+    "qr": "QR code of your {symbol} address on {network}",
+    "copy": "Copy address",
+    "copied": "Address copied",
+    "only": "Send only {symbol}, and only on {network}. Anything else may be lost.",
+    "check": "Compare the first and last characters of the address after pasting it. Some malware replaces copied addresses.",
+    "below": "Deposits below the minimum are not credited automatically.",
+    "network": "Network",
+    "minimum": "Minimum deposit",
+    "confirmations": "Confirmations needed",
+    "contract": "Token contract",
+    "native": "None (the network's own coin)",
+    "reason": {
+      "ACCOUNT": "Deposits are not available while your account is restricted or your email is unverified.",
+      "ASSET": "Deposits of this asset on this network are paused. Do not send funds now.",
+      "LAUNCH": "Deposits are not open to the public yet. Do not send funds.",
+      "COUNTRY": "Deposits are not available in your country of residence. Do not send funds.",
+      "IDENTITY": "Verify your identity before depositing. Do not send funds until then."
+    }
   },
-  "investments": { "title": "Investments", "empty": "You have no investments, and no plans are open yet." },
+  "investments": {
+    "title": "Investments",
+    "empty": "You have no investments, and no plans are open yet."
+  },
   "withdrawals": {
     "title": "Withdrawals",
     "empty": "Withdrawals are not open yet. You will be able to request them and follow each review step here."

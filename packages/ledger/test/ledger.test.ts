@@ -57,7 +57,7 @@ async function event(
   let address = addresses.get(user + unit);
   if (!address) {
     address = await one(
-      worker,
+      migrate,
       "insert into deposit_addresses(user_id, asset_network_id, address) values ($1,$2,$3) returning id",
       [user, unit, randomUUID()],
     );
@@ -138,7 +138,7 @@ describe("I2 deposits", () => {
   });
   it("rejects an event recorded against the wrong network or asset", async () => {
     const addr = await one(
-      worker,
+      migrate,
       "insert into deposit_addresses(user_id, asset_network_id, address) values ($1,$2,$3) returning id",
       [alice, unit, randomUUID()],
     );

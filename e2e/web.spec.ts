@@ -392,7 +392,9 @@ test("actions sent from another site are refused", async ({ page, context, probl
   expect(await fiat()).toBe("USD");
   await replay("http://127.0.0.1:3100");
   expect(await fiat()).toBe("GBP"); // proves the replay itself was valid
-  expect(problems.join()).toContain("Failed to fetch"); // from the request aborted above
+  // The aborted request reports two errors, in either order and possibly late. Wait for both, then expect no others.
+  await expect.poll(() => problems.filter((p) => /Failed to fetch|ERR_FAILED/.test(p)).length).toBe(2);
+  expect(problems).toHaveLength(2);
   problems.length = 0;
 });
 

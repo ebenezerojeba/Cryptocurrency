@@ -67,9 +67,12 @@ Monorepo using npm workspaces:
 | `packages/withdrawals` | Requests, approvals, controls, state machine |
 | `packages/notifications` | Email, in-app, preferences |
 | `packages/engagement` | Referrals, loyalty, academy, support, transparency |
+| `packages/market` | Prices, exchange rates, display valuations |
+| `packages/admin` | Administrator operations |
+| `packages/http` | Site configuration, security headers, client address |
 | `packages/ui` | Design tokens and shared components |
 
-Stack: Next.js 16, React 19, TypeScript, Tailwind 4, PostgreSQL, Prisma 7, pg-boss for jobs (no Redis needed), next-intl, viem and wagmi, Vitest, Playwright. Versions are pinned exactly. On 2026-11-30 npm's `prisma@latest` was an 8.0 release candidate while `@prisma/client` was 7.10.1, so both are pinned to 7.10.1.
+Stack: Next.js 16, React 19, TypeScript, Tailwind 4, PostgreSQL, Prisma 7, a single-leader job loop using a PostgreSQL lock (no Redis or job library needed), next-intl, small audited cryptography libraries instead of wagmi, Vitest, Playwright. Versions are pinned exactly. On 2026-11-30 npm's `prisma@latest` was an 8.0 release candidate while `@prisma/client` was 7.10.1, so both are pinned to 7.10.1.
 
 ## 4. Ledger
 
@@ -152,7 +155,7 @@ The row-lock design is therefore rejected. An earlier run timed the freeze from 
 - Administrators use separate tables, origin and sessions, with mandatory 2FA and fresh 2FA for sensitive actions.
 - Roles: support, compliance, finance, withdrawal approver, treasury, content, auditor (read-only), super administrator. Conflicting roles cannot be combined.
 - Withdrawal address allowlist with a waiting period. Password or 2FA changes trigger a temporary withdrawal hold, disclosed to the customer.
-- External wallets use Sign-In with Ethereum messages with nonce, domain, chain and expiry.
+- External wallets use Sign-In with Ethereum messages with nonce, domain, chain and expiry. The server writes the whole message, so a customer can only sign a statement of ownership.
 - Webhooks are signature-checked and stored, and only prompt an independent chain check. They never credit directly.
 - KYC documents stay with the KYC provider; the platform stores references and results.
 

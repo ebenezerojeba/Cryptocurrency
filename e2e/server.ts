@@ -1,5 +1,5 @@
 // Rebuilds crypto_test, then serves the production build against it. Never touches crypto_dev.
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { resolve } from "node:path";
 import pg from "pg";
 
@@ -42,9 +42,25 @@ for (const [code, rate] of [
 }
 await owner.end();
 
-process.env.APP_ENV = "development";
-process.env.DATABASE_URL_WEB = onTest("DATABASE_URL_WEB");
-process.env.WEB_ORIGIN = "http://127.0.0.1:3100";
-process.env.TRUSTED_PROXY_HOPS = "1";
-process.argv.splice(2, process.argv.length, "web", "start", "3100");
-await import("../scripts/app.ts");
+const env = {
+  ...process.env,
+  APP_ENV: "development",
+  DATABASE_URL_WEB: onTest("DATABASE_URL_WEB"),
+  DATABASE_URL_ADMIN: onTest("DATABASE_URL_ADMIN"),
+  WEB_ORIGIN: "http://127.0.0.1:3100",
+  ADMIN_ORIGIN: "http://localhost:3101",
+  TRUSTED_PROXY_HOPS: "1",
+};
+const run = (app: string, port: string) =>
+  spawn(process.execPath, [`${root}/scripts/app.ts`, app, "start", port], { env, stdio: "inherit", cwd: root });
+run("admin", "3101");
+// The test runner waits for the customer site, so start it only once the administrator site answers.
+for (;;) {
+  const up = await fetch("http://127.0.0.1:3101/login").then(
+    (r) => r.ok,
+    () => false,
+  );
+  if (up) break;
+  await new Promise((r) => setTimeout(r, 250));
+}
+run("web", "3100");

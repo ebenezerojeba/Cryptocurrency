@@ -299,6 +299,36 @@ describe("unauthorized actions, for every role", () => {
     ["searchUsers", ["SUPER_ADMIN", "COMPLIANCE", "SUPPORT", "FINANCE", "AUDITOR"], (t) => admin.searchUsers(t)],
     ["getUser", ["SUPER_ADMIN", "COMPLIANCE", "SUPPORT", "FINANCE", "AUDITOR"], (t) => admin.getUser(t, id)],
     ["overdueReviews", ["SUPER_ADMIN", "COMPLIANCE", "SUPPORT", "FINANCE", "AUDITOR"], (t) => admin.overdueReviews(t)],
+    ["overview", ["SUPER_ADMIN", "COMPLIANCE", "SUPPORT", "FINANCE", "AUDITOR"], (t) => admin.overview(t)],
+    ["listJurisdictions", ["SUPER_ADMIN", "COMPLIANCE"], (t) => admin.listJurisdictions(t)],
+    ["listLegal", ["COMPLIANCE"], (t) => admin.listLegal(t)],
+    ["assets", ["SUPER_ADMIN", "FINANCE"], (t) => admin.assets(t)],
+    ["launch", ["SUPER_ADMIN"], (t) => admin.launch(t)],
+    ["pauseDeposits", ["SUPER_ADMIN", "FINANCE"], (t) => admin.pauseDeposits(t, id, REASON)],
+    ["deactivateAsset", ["SUPER_ADMIN", "FINANCE"], (t) => admin.deactivateAsset(t, id, REASON)],
+    ["deactivateNetwork", ["SUPER_ADMIN", "FINANCE"], (t) => admin.deactivateNetwork(t, id, REASON)],
+    ["closeDeposits", ["SUPER_ADMIN", "COMPLIANCE"], (t) => admin.closeDeposits(t, "ZZ", REASON)],
+    ["LAUNCH_ITEM", ["SUPER_ADMIN"], (t) => admin.requestApproval(t, "LAUNCH_ITEM", {}, REASON)],
+    [
+      "JURISDICTION_DEPOSITS",
+      ["SUPER_ADMIN", "COMPLIANCE"],
+      (t) => admin.requestApproval(t, "JURISDICTION_DEPOSITS", {}, REASON),
+    ],
+    ...(
+      [
+        "ASSET_CREATE",
+        "ASSET_SET",
+        "NETWORK_CREATE",
+        "NETWORK_SET",
+        "VAULT_REGISTER",
+        "PAIR_CREATE",
+        "PAIR_SET",
+      ] as const
+    ).map((kind): [string, string[], (t: string) => Promise<unknown>] => [
+      kind,
+      ["SUPER_ADMIN", "FINANCE"],
+      (t) => admin.requestApproval(t, kind, {}, REASON),
+    ]),
     ["listAdmins", ["SUPER_ADMIN"], (t) => admin.listAdmins(t)],
     ["auditLog", ["SUPER_ADMIN", "AUDITOR"], (t) => admin.auditLog(t)],
     ["listApprovals", ["SUPER_ADMIN", "COMPLIANCE", "FINANCE", "AUDITOR"], (t) => admin.listApprovals(t)],
@@ -324,7 +354,20 @@ describe("unauthorized actions, for every role", () => {
     ["KYC_APPROVE_FLAGGED", ["COMPLIANCE"], (t) => admin.requestApproval(t, "KYC_APPROVE_FLAGGED", {}, REASON)],
     ["LEDGER_REVERSAL", ["SUPER_ADMIN", "FINANCE"], (t) => admin.requestApproval(t, "LEDGER_REVERSAL", {}, REASON)],
   ];
-  const READS = ["searchUsers", "getUser", "overdueReviews", "listAdmins", "auditLog", "listApprovals", "kycQueue"];
+  const READS = [
+    "assets",
+    "launch",
+    "overview",
+    "listJurisdictions",
+    "listLegal",
+    "searchUsers",
+    "getUser",
+    "overdueReviews",
+    "listAdmins",
+    "auditLog",
+    "listApprovals",
+    "kycQueue",
+  ];
   const outcome = (p: Promise<unknown>) =>
     p.then(
       () => "OK",

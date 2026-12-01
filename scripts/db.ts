@@ -103,7 +103,7 @@ async function setup(): Promise<void> {
     FIELD_ENCRYPTION_KEY_WEB: randomBytes(32).toString("hex"),
     FIELD_ENCRYPTION_KEY_ADMIN: randomBytes(32).toString("hex"),
     WEB_ORIGIN: "http://localhost:3000",
-    ADMIN_ORIGIN: "http://localhost:3001",
+    ADMIN_ORIGIN: "http://127.0.0.1:3001",
     TRUSTED_PROXY_HOPS: "0",
   };
   for (const [name, value] of Object.entries(additions)) {

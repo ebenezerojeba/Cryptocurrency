@@ -2,19 +2,15 @@
 
 // Server actions accept only POST with a matching Origin header, which Next.js enforces (CSRF).
 import { AuthError, type SignedIn } from "@platform/auth";
+import type { FormState } from "@platform/ui/forms";
+import { beginWallet, completeWallet, removeWallet as removeConnection, WalletError } from "@platform/wallet";
+import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import QRCode from "qrcode";
 import { services } from "./server";
 import { clearCookie, getCookie, request, requireSession, setCookie } from "./session";
-
-export interface FormState {
-  error?: string;
-  ok?: string;
-  setup?: { secret: string; qr: string };
-  recoveryCodes?: string[];
-}
 
 const text = (form: FormData, name: string): string => {
   const v = form.get(name);
@@ -198,4 +194,51 @@ export async function setTheme(form: FormData): Promise<void> {
   if (theme === "light" || theme === "dark") {
     jar.set("theme", theme, { path: "/", maxAge: 365 * 86400, sameSite: "lax", secure: services().config.secure });
   } else jar.delete("theme");
+}
+
+// ---------- deposits and external wallets ----------
+
+export async function requestAddress(_: FormState, form: FormData): Promise<FormState> {
+  const s = await requireSession();
+  const t = await getTranslations("deposits");
+  const pair = text(form, "pair");
+  if (!/^[0-9a-f-]{36}$/.test(pair)) return { error: t("reason.ASSET") };
+  const { rows } = await services().pool.query("select deposit_address_request($1, $2) as reason", [s.userId, pair]);
+  const reason = rows[0].reason as "ACCOUNT" | "ASSET" | "LAUNCH" | "COUNTRY" | "IDENTITY" | null;
+  if (reason) return { error: t(`reason.${reason}`) };
+  revalidatePath("/app/deposits", "layout");
+  return {};
+}
+
+async function walletFailure(e: unknown): Promise<{ error: string }> {
+  if (!(e instanceof WalletError)) throw e;
+  return { error: (await getTranslations("wallets.error"))(e.code) };
+}
+export async function startWallet(address: string, chainId: number) {
+  const s = await requireSession();
+  const { pool, config } = services();
+  try {
+    return await beginWallet(pool, {
+      userId: s.userId,
+      address: String(address),
+      chainId: Number(chainId),
+      origin: config.origin,
+    });
+  } catch (e) {
+    return walletFailure(e);
+  }
+}
+export async function connectWallet(id: string, signature: string): Promise<{ error?: string }> {
+  const s = await requireSession();
+  try {
+    await completeWallet(services().pool, { userId: s.userId, challengeId: String(id), signature: String(signature) });
+    return {};
+  } catch (e) {
+    return walletFailure(e);
+  }
+}
+export async function removeWallet(form: FormData): Promise<void> {
+  const s = await requireSession();
+  await removeConnection(services().pool, s.userId, text(form, "id"));
+  redirect("/app/wallets");
 }

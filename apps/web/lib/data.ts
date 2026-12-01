@@ -68,3 +68,37 @@ export async function supportedAssets(): Promise<{ symbol: string; name: string;
   );
   return rows;
 }
+
+export interface DepositOption {
+  id: string;
+  symbol: string;
+  name: string;
+  network: string;
+  family: "BITCOIN" | "EVM" | "TRON";
+  is_test: boolean;
+  contract_address: string | null;
+  decimals: number;
+  required_confirmations: number;
+  min_deposit: string;
+  sandbox: boolean;
+  reason: "ACCOUNT" | "ASSET" | "LAUNCH" | "COUNTRY" | "IDENTITY" | null;
+  requested: boolean;
+  address: string | null;
+}
+
+/** Pairs that are open for deposits, with this customer's own standing and address for each. */
+export async function depositOptions(s: Session): Promise<DepositOption[]> {
+  const { rows } = await services().pool.query(
+    `select n.id, a.symbol, a.name, w.name as network, w.family, w.is_test, n.contract_address, n.decimals,
+            n.required_confirmations, n.min_deposit::text, v.provider = 'SANDBOX' as sandbox,
+            deposit_block_reason($1, n.id) as reason,
+            exists (select 1 from deposit_address_requests r where r.user_id = $1 and r.asset_network_id = n.id) as requested,
+            (select d.address from deposit_addresses d where d.user_id = $1 and d.asset_network_id = n.id
+               order by d.created_at desc limit 1) as address
+     from asset_networks n join assets a on a.id = n.asset_id join networks w on w.id = n.network_id
+     join custody_vaults v on v.id = n.vault_id
+     where n.deposits_enabled and a.active and w.active order by a.symbol, w.name`,
+    [s.userId],
+  );
+  return rows;
+}

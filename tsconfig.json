@@ -20,7 +20,8 @@
     "e2e",
     "playwright.config.ts",
     "vitest.config.ts",
-    "packages/db/prisma.config.ts"
+    "packages/db/prisma.config.ts",
+    "apps/worker"
   ],
-  "exclude": ["packages/db/src/generated", "node_modules", "apps"]
+  "exclude": ["packages/db/src/generated", "node_modules", "apps/web", "apps/admin", "packages/ui"]
 }

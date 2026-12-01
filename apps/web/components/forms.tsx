@@ -1,87 +1,9 @@
 "use client";
 
-import { type ReactNode, useActionState, useEffect, useRef, useState } from "react";
-import type { FormState } from "@/lib/actions";
+import { type Action, Notice } from "@platform/ui/forms";
+import { useActionState, useEffect, useRef } from "react";
 
-type Action = (state: FormState, form: FormData) => Promise<FormState>;
-
-export function Notice({ state }: { state: FormState }) {
-  return (
-    <div aria-live="polite">
-      {state.error && (
-        <p role="alert" className="border-s-4 border-danger ps-3 text-danger">
-          {state.error}
-        </p>
-      )}
-      {state.ok && <p className="border-s-4 border-verdigris ps-3">{state.ok}</p>}
-    </div>
-  );
-}
-
-export function ActionForm({
-  action,
-  submit,
-  children,
-  hideWhenDone = false,
-  quiet = false,
-}: {
-  action: Action;
-  submit: string;
-  children?: ReactNode;
-  hideWhenDone?: boolean;
-  quiet?: boolean;
-}) {
-  const [state, run, pending] = useActionState(action, {});
-  // React resets uncontrolled fields after an action. Keep what was typed when it failed, except secrets.
-  const form = useRef<HTMLFormElement>(null);
-  const kept = useRef<[string, string][]>([]);
-  useEffect(() => {
-    if (!state.error || !form.current) return;
-    for (const [name, value] of kept.current) {
-      const field = form.current.elements.namedItem(name);
-      if (field instanceof HTMLInputElement || field instanceof HTMLSelectElement) field.value = value;
-    }
-  }, [state]);
-  if (state.ok && hideWhenDone) return <Notice state={state} />;
-  return (
-    <form
-      ref={form}
-      action={run}
-      className="grid gap-4"
-      onSubmit={(e) => {
-        kept.current = [...new FormData(e.currentTarget)].filter(
-          (x): x is [string, string] => typeof x[1] === "string" && !["password", "code", "document"].includes(x[0]),
-        );
-      }}
-    >
-      {children}
-      <Notice state={state} />
-      <div>
-        <button type="submit" className={quiet ? "btn btn-quiet" : "btn"} disabled={pending}>
-          {submit}
-        </button>
-      </div>
-    </form>
-  );
-}
-
-/** Reads the one-time token from the URL fragment, which never reaches a server log, and then clears it. */
-export function TokenForm(props: { action: Action; submit: string; missing: string; children?: ReactNode }) {
-  const [token, setToken] = useState<string | null>(null);
-  useEffect(() => {
-    const found = new URLSearchParams(window.location.hash.slice(1)).get("token");
-    setToken((t) => t ?? found ?? "");
-    if (found) window.history.replaceState(null, "", window.location.pathname);
-  }, []);
-  if (token === null) return null;
-  if (!token) return <Notice state={{ error: props.missing }} />;
-  return (
-    <ActionForm action={props.action} submit={props.submit} hideWhenDone>
-      <input type="hidden" name="token" value={token} />
-      {props.children}
-    </ActionForm>
-  );
-}
+export { ActionForm, Notice, TokenForm } from "@platform/ui/forms";
 
 /** Preselects the visitor's own time zone. They can still change it. */
 export function TimeZoneField({ zones, value }: { zones: string[]; value?: string }) {

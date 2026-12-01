@@ -31,22 +31,26 @@ model admin_users {
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This model contains an expression index which requires additional setup for migrations. Visit https://pris.ly/d/expression-indexes for more info.
 model asset_networks {
-  id                     String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  asset_id               String              @db.Uuid
-  network_id             String              @db.Uuid
-  contract_address       String?
-  decimals               Int
-  required_confirmations Int
-  min_deposit            Decimal             @default(0) @db.Decimal(78, 0)
-  min_withdrawal         Decimal             @default(0) @db.Decimal(78, 0)
-  withdrawal_fee         Decimal             @default(0) @db.Decimal(78, 0)
-  deposits_enabled       Boolean             @default(false)
-  withdrawals_enabled    Boolean             @default(false)
-  assets                 assets              @relation(fields: [asset_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  networks               networks            @relation(fields: [network_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  chain_events           chain_events[]
-  deposit_addresses      deposit_addresses[]
-  ledger_accounts        ledger_accounts[]
+  id                       String                     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  asset_id                 String                     @db.Uuid
+  network_id               String                     @db.Uuid
+  contract_address         String?
+  decimals                 Int
+  required_confirmations   Int
+  min_deposit              Decimal                    @default(0) @db.Decimal(78, 0)
+  min_withdrawal           Decimal                    @default(0) @db.Decimal(78, 0)
+  withdrawal_fee           Decimal                    @default(0) @db.Decimal(78, 0)
+  deposits_enabled         Boolean                    @default(false)
+  withdrawals_enabled      Boolean                    @default(false)
+  vault_id                 String?                    @db.Uuid
+  version                  Int                        @default(1)
+  assets                   assets                     @relation(fields: [asset_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  networks                 networks                   @relation(fields: [network_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  custody_vaults           custody_vaults?            @relation(fields: [vault_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  chain_events             chain_events[]
+  deposit_address_requests deposit_address_requests[]
+  deposit_addresses        deposit_addresses[]
+  ledger_accounts          ledger_accounts[]
 
   @@unique([asset_id, network_id])
 }
@@ -202,31 +206,39 @@ model networks {
   code           String           @unique
   name           String
   active         Boolean          @default(false)
+  family         String           @default("EVM")
+  chain_id       BigInt?          @unique(where: raw("(chain_id IS NOT NULL)"))
+  is_test        Boolean          @default(false)
+  address_owners address_owners[]
   asset_networks asset_networks[]
   chain_events   chain_events[]
 }
 
 /// This model contains an expression index which requires additional setup for migrations. Visit https://pris.ly/d/expression-indexes for more info.
 model users {
-  id                  String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  email               String
-  created_at          DateTime              @default(now()) @db.Timestamptz(6)
-  status              String                @default("ACTIVE")
-  email_verified_at   DateTime?             @db.Timestamptz(6)
-  auth_tokens         auth_tokens[]
-  consents            consents[]
-  deposit_addresses   deposit_addresses[]
-  devices             devices[]
-  kyc_records         kyc_records?
-  ledger_accounts     ledger_accounts[]
-  login_events        login_events[]
-  portfolio_snapshots portfolio_snapshots[]
-  recovery_codes      recovery_codes[]
-  user_credentials    user_credentials?
-  user_profiles       user_profiles?
-  user_restrictions   user_restrictions?
-  user_security_holds user_security_holds?
-  user_sessions       user_sessions[]
+  id                       String                     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email                    String
+  created_at               DateTime                   @default(now()) @db.Timestamptz(6)
+  status                   String                     @default("ACTIVE")
+  email_verified_at        DateTime?                  @db.Timestamptz(6)
+  address_owners           address_owners[]
+  auth_tokens              auth_tokens[]
+  consents                 consents[]
+  deposit_address_requests deposit_address_requests[]
+  deposit_addresses        deposit_addresses[]
+  devices                  devices[]
+  kyc_records              kyc_records?
+  ledger_accounts          ledger_accounts[]
+  login_events             login_events[]
+  portfolio_snapshots      portfolio_snapshots[]
+  recovery_codes           recovery_codes[]
+  user_credentials         user_credentials?
+  user_profiles            user_profiles?
+  user_restrictions        user_restrictions?
+  user_security_holds      user_security_holds?
+  user_sessions            user_sessions[]
+  wallet_challenges        wallet_challenges[]
+  wallet_connections       wallet_connections[]
 }
 
 model admin_credentials {
@@ -408,6 +420,8 @@ model jurisdictions {
   min_age              Int               @default(18)
   kyc_documents        String[]          @default(["PASSPORT", "PROOF_OF_ADDRESS"])
   legal_evidence       String?
+  deposits_enabled     Boolean           @default(false)
+  deposits_evidence    String?
   legal_documents      legal_documents[]
   user_profiles        user_profiles[]
 }
@@ -578,4 +592,87 @@ model price_snapshots {
   assets   assets   @relation(fields: [asset_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
   @@id([asset_id, at])
+}
+
+model worker_jobs {
+  name            String    @id
+  last_started_at DateTime? @db.Timestamptz(6)
+  last_ok_at      DateTime? @db.Timestamptz(6)
+  last_error      String?
+  failures        Int       @default(0)
+}
+
+model address_owners {
+  network_id  String   @db.Uuid
+  address_key String
+  user_id     String   @db.Uuid
+  networks    networks @relation(fields: [network_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users       users    @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([network_id, address_key])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model custody_vaults {
+  id             String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  provider       String
+  external_ref   String
+  kind           String
+  label          String
+  asset_networks asset_networks[]
+
+  @@unique([provider, external_ref])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model deposit_address_requests {
+  id               String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id          String         @db.Uuid
+  asset_network_id String         @db.Uuid
+  created_at       DateTime       @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  status           String         @default("PENDING")
+  provider_ref     String?
+  last_error       String?
+  asset_networks   asset_networks @relation(fields: [asset_network_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users            users          @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([user_id, asset_network_id])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model launch_items {
+  item        String    @id
+  evidence    String?
+  approved_at DateTime? @db.Timestamptz(6)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model platform_environment {
+  singleton Boolean @id @default(true)
+  name      String
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model wallet_challenges {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id    String    @db.Uuid
+  address    String
+  chain_id   BigInt
+  message    String
+  expires_at DateTime  @db.Timestamptz(6)
+  used_at    DateTime? @db.Timestamptz(6)
+  users      users     @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model wallet_connections {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id     String    @db.Uuid
+  address     String    @unique(map: "wallet_connections_active", where: raw("(removed_at IS NULL)"))
+  chain_id    BigInt
+  verified_at DateTime  @db.Timestamptz(6)
+  removed_at  DateTime? @db.Timestamptz(6)
+  users       users     @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([user_id])
 }
