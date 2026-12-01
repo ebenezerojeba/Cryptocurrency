@@ -242,3 +242,19 @@ export async function removeWallet(form: FormData): Promise<void> {
   await removeConnection(services().pool, s.userId, text(form, "id"));
   redirect("/app/wallets");
 }
+
+export async function claimDeposit(_: FormState, form: FormData): Promise<FormState> {
+  const s = await requireSession();
+  const t = await getTranslations("deposits.claim");
+  const network = text(form, "network");
+  if (!/^[0-9a-f-]{36}$/.test(network)) return { error: t("NO_ADDRESS") };
+  const { rows } = await services().pool.query("select deposit_claim($1, $2, $3) as problem", [
+    s.userId,
+    network,
+    text(form, "txid"),
+  ]);
+  const problem = rows[0].problem as "INVALID" | "NO_ADDRESS" | "LIMIT" | null;
+  if (problem) return { error: t(problem) };
+  revalidatePath("/app/deposits");
+  return { ok: t("saved") };
+}

@@ -492,6 +492,7 @@ describe("deposit addresses", () => {
     await ask(u, s.unit);
     const seen: string[] = [];
     const crashing: CustodyProvider = {
+      ...sandbox,
       name: "SANDBOX",
       async createAddress(r) {
         seen.push((await sandbox.createAddress(r)).address);
@@ -518,6 +519,7 @@ describe("deposit addresses", () => {
     await ask(b, s.unit);
     let first = true;
     const flaky: CustodyProvider = {
+      ...sandbox,
       name: "SANDBOX",
       async createAddress(r) {
         const good = await sandbox.createAddress(r);
@@ -782,7 +784,7 @@ it("no money column accepts NaN, even from the owner role", async () => {
   await issueAddresses(worker, sandbox);
   const addr = await one("select id from deposit_addresses where user_id = $1", [u]);
   await expect(
-    worker.query(
+    owner.query(
       "insert into chain_events(deposit_address_id,asset_network_id,network_id,txid,output_index,amount) values ($1,$2,$3,'nan',0,'NaN')",
       [addr.id, s.unit, s.network],
     ),

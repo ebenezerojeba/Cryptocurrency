@@ -11,8 +11,8 @@ A phase is complete only when its exit tests pass. Every phase also runs lint, t
 | 3a | Customer web app: pages, HTTP actions, secure cookies, CSRF, security headers, light and dark modes, i18n structure, market data package, fiat display | Browser tests on phone, tablet and desktop; WCAG 2.2 AA scans; honest empty states | Done |
 | 3b | Administrator web app (sign-in, enrollment, customers, identity, approvals, countries, legal, administrators, audit) and the worker (mail, prices, snapshots, identity webhooks) | Every role's pages; separate origin, cookies and keys; worker crash and takeover; country opened and customer registered end to end | Done |
 | 4 | Approval-gated assets, networks, pairs and vaults; custody adapter and sandbox; deposit addresses and QR; country deposit rules; launch gate; external wallet proof | Unsupported network rejected; address uniqueness and checksums; signature replay rejected; sandbox barred from real networks | Done |
-| 5 | Deposit monitoring, confirmations, webhooks, reorgs, reconciliation, deposit administration | Duplicate, wrong contract, wrong network, wrong amount, reorg, forged webhook | Next |
-| 6 | Plans, investing, maturity, strategies, statements, settlement, calculator | I6; concurrent investing; loss settlement; maturity across time zones | |
+| 5 | Two independent observers, confirmations, reorganizations, screening, review, customer reports, reconciliation, deposit administration, one-command local run | Duplicate, wrong contract, wrong network, wrong amount, reorganization, lying observer, forged webhook | Done |
+| 6 | Plans, investing, maturity, strategies, statements, settlement, calculator | I6; concurrent investing; loss settlement; maturity across time zones | Next (needs D1) |
 | 7 | Withdrawal requests, fees, allowlist, risk checks, review, dual approval | I7, I10, I11; overdraw attempts; stale approval; rejection | |
 | 8 | Withdrawal Control Center, all scopes, emergency mode, reactivation | I8 for each scope; freeze under load; dual restart | |
 | 9 | Signer service, provider sandbox integration, treasury transfers, monitoring | Unknown outcome is not resent; signer rejects altered payload; testnet end to end | |
@@ -93,7 +93,6 @@ Nothing here is needed for Phase 2a except values generated locally. Each servic
 - Admin lists show the newest 50 to 200 records, without paging.
 - Worker alerts are visible on the overview page; email alerts for failing jobs come in Phase 10a.
 - Mail delivery is at-least-once: a crash between sending and recording can repeat a message.
-- A compromised worker could record false chain events. Phase 5 adds independent double-source checks and reconciliation.
 - A compromised admin service could create sessions for administrators. The database blocks its other shortcuts.
 - Account lockout lets an attacker who knows an email address lock its owner out for 15 minutes at a time.
 - Losing 2FA for one of only two super administrators needs a database-owner recovery. Appoint at least three.
@@ -110,7 +109,6 @@ Nothing here is needed for Phase 2a except values generated locally. Each servic
 ### Added in Phase 4
 
 - No real custody provider is connected (D2). The sandbox creates addresses that nobody holds keys to, on networks marked as test only.
-- Deposits are not detected or credited yet: that is Phase 5.
 - External wallets: browser extensions on Ethereum-compatible networks only. No WalletConnect or mobile wallets, no smart-contract wallets, no Bitcoin or TRON wallets. Tested with a simulated wallet, not a real MetaMask.
 - Solana and other network types need new address rules before they can be added.
 - The launch gate records evidence references that people approve. It cannot judge whether a document is genuine.
@@ -119,7 +117,23 @@ Nothing here is needed for Phase 2a except values generated locally. Each servic
 - Withdrawal settings on a pair are stored but have no effect until Phase 7.
 - One malformed-signature guard (the recovery byte) could not be shown to matter on its own: the library rejects the same inputs.
 
+### Added in Phase 5
+
+- Tested against a simulated Ethereum-type chain and made-up Bitcoin and TRON answers. No real node of any kind has been connected: test on real test networks before launch.
+- Both observers run the same reader code, so a bug in it could fool both. An independent implementation for one of them would be stronger.
+- Someone controlling both database logins, or the database owner, can still invent a deposit. Run the verifier on a separate machine in production.
+- Ethereum coins moved by a contract (internal transfers) are not detected and need manual handling. Unsupported tokens are ignored.
+- The first scan of a network starts 20 blocks back. Older deposits, and reorganizations deeper than 2000 blocks, need manual handling.
+- A deposit that returns to the chain after it was reversed stays closed. It shows up only as a reconciliation surplus.
+- Coins of rejected deposits stay in custody. There is no screen to return them yet.
+- Screening uses a sandbox until a provider is chosen (D4). Without one, deposits wait and are never credited.
+- Reconciliation compares custody with the books. Comparing with on-chain balances directly comes with the real custody provider (Phase 9).
+- Every pending deposit and block is read in sequence. Throughput on busy real networks is unmeasured.
+
 ## First run, start to finish
+
+For a quick trial use the README (`npm run demo`, `npm run local`). These are the steps for a real installation:
+
 
 1. `npm run db:setup`, then `npm run db:migrate` and `npm run db:generate`.
 2. `npm run admin:bootstrap -- first@example.com second@example.com` prints one enrollment link per person.

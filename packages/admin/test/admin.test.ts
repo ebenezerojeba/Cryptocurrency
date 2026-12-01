@@ -13,6 +13,7 @@ import { creditDeposit, verify } from "@platform/ledger";
 import * as OTPAuth from "otpauth";
 import pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, inject, it } from "vitest";
+import { observed } from "../../db/test/support.ts";
 import { createAdmin } from "../src/index.ts";
 
 const urls = inject("urls");
@@ -303,6 +304,9 @@ describe("unauthorized actions, for every role", () => {
     ["listJurisdictions", ["SUPER_ADMIN", "COMPLIANCE"], (t) => admin.listJurisdictions(t)],
     ["listLegal", ["COMPLIANCE"], (t) => admin.listLegal(t)],
     ["assets", ["SUPER_ADMIN", "FINANCE"], (t) => admin.assets(t)],
+    ["deposits", ["SUPER_ADMIN", "COMPLIANCE", "SUPPORT", "FINANCE", "AUDITOR"], (t) => admin.deposits(t)],
+    ["DEPOSIT_RELEASE", ["COMPLIANCE"], (t) => admin.requestApproval(t, "DEPOSIT_RELEASE", {}, REASON)],
+    ["DEPOSIT_REJECT", ["COMPLIANCE"], (t) => admin.requestApproval(t, "DEPOSIT_REJECT", {}, REASON)],
     ["launch", ["SUPER_ADMIN"], (t) => admin.launch(t)],
     ["pauseDeposits", ["SUPER_ADMIN", "FINANCE"], (t) => admin.pauseDeposits(t, id, REASON)],
     ["deactivateAsset", ["SUPER_ADMIN", "FINANCE"], (t) => admin.deactivateAsset(t, id, REASON)],
@@ -355,6 +359,7 @@ describe("unauthorized actions, for every role", () => {
     ["LEDGER_REVERSAL", ["SUPER_ADMIN", "FINANCE"], (t) => admin.requestApproval(t, "LEDGER_REVERSAL", {}, REASON)],
   ];
   const READS = [
+    "deposits",
     "assets",
     "launch",
     "overview",
@@ -453,7 +458,7 @@ describe("dual approval", () => {
     const { rows } = await owner.query("select body from email_outbox where recipient = $1", [email]);
     const token = /#token=([\w-]+)/.exec(rows[0].body)?.[1] ?? "";
     const p = await enroll(token, created?.id);
-    expect((await admin.me(p.token)).permissions).toEqual(["users.read"]);
+    expect((await admin.me(p.token)).permissions).toEqual(["deposits.read", "users.read"]);
     await expect(admin.issueInvite(root1.token, p.id)).rejects.toThrow("NOT_FOUND");
   });
   it("executes once under parallel approvals", async () => {
@@ -539,17 +544,30 @@ describe("dual approval", () => {
     await enroll(await ownerInvite(p.id), p.id);
   });
   it("two super administrators always remain, even under parallel disabling", async () => {
-    const { rows } = await owner.query(
-      "select u.id from admin_users u join admin_user_roles r on r.admin_id = u.id where r.role = 'SUPER_ADMIN' and u.status = 'ACTIVE' and u.id not in ($1,$2)",
-      [root1.id, root2.id],
-    );
-    const ids = [...rows.map((r) => r.id), root1.id, root2.id];
-    const r = await Promise.allSettled(ids.map((x, i) => admin.disableAdmin((i % 2 ? root1 : root2).token, x, REASON)));
-    expect(r.filter((x) => x.status === "fulfilled").length).toBe(ids.length - 2);
-    const left = await owner.query(
-      "select count(*)::int n from admin_users u join admin_user_roles r on r.admin_id = u.id where r.role = 'SUPER_ADMIN' and u.status = 'ACTIVE'",
-    );
-    expect(left.rows[0].n).toBe(2);
+    const active = async () =>
+      (
+        await owner.query(
+          "select count(*)::int n from admin_users u join admin_user_roles r on r.admin_id = u.id where r.role = 'SUPER_ADMIN' and u.status = 'ACTIVE'",
+        )
+      ).rows[0].n;
+    for (let round = 0; round < 5; round++) {
+      const [a, b, c] = [await person("SUPER_ADMIN"), await person("SUPER_ADMIN"), await person("SUPER_ADMIN")];
+      await owner.query(
+        "update admin_users set status = 'DISABLED' where id not in ($1,$2,$3) and id in (select admin_id from admin_user_roles where role = 'SUPER_ADMIN')",
+        [a.id, b.id, c.id],
+      );
+      // Each tries to remove the next. Some may be signed out before they act, so only the outcome is fixed.
+      const r = await Promise.allSettled([
+        admin.disableAdmin(a.token, b.id, REASON),
+        admin.disableAdmin(b.token, c.id, REASON),
+        admin.disableAdmin(c.token, a.id, REASON),
+      ]);
+      expect(r.filter((x) => x.status === "fulfilled")).toHaveLength(1);
+      expect(await active()).toBe(2);
+      const left = [a, b, c];
+      for (const x of left) for (const y of left) await admin.disableAdmin(x.token, y.id, REASON).catch(() => {});
+      expect(await active()).toBe(2);
+    }
     root1 = await person("SUPER_ADMIN");
     root2 = await person("SUPER_ADMIN");
   });
@@ -906,10 +924,11 @@ describe("ledger reversal through approvals", () => {
     );
     const e = await q(
       "insert into chain_events(deposit_address_id,asset_network_id,network_id,txid,output_index,amount,confirmations) values ($1,$2,$3,$4,0,100,1) returning id",
-      [addr, unit, net, tag],
+      [addr, unit, net, randomBytes(32).toString("hex")],
     );
-    const tx = await creditDeposit(worker, e);
-    await worker.query("update chain_events set orphaned = true where id = $1", [e]);
+    await observed(owner, e);
+    const tx = await creditDeposit(owner, e);
+    await owner.query("update chain_events set orphaned = true where id = $1", [e]);
     return { tx, u, e };
   }
   const balance = async (u: string) =>
@@ -970,7 +989,7 @@ describe("ledger reversal through approvals", () => {
   });
   it("refuses a valid deposit whatever the approvals", async () => {
     const { tx, u, e } = await orphanedDeposit();
-    await worker.query("update chain_events set orphaned = false where id = $1", [e]);
+    await owner.query("update chain_events set orphaned = false where id = $1", [e]);
     const req = await admin.requestApproval(finance.token, "LEDGER_REVERSAL", { transactionId: tx }, REASON);
     await admin.vote(finance2.token, req, true, "");
     await expect(admin.vote(root1.token, req, true, "")).rejects.toThrow(/orphaned on chain/);

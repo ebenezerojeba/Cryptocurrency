@@ -1,9 +1,10 @@
-import { randomBytes, randomUUID } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
 import { type BrowserContext, test as base, expect, type Page } from "@playwright/test";
 import * as OTPAuth from "otpauth";
 import pg from "pg";
 import { hashPassword } from "../packages/auth/src/crypto.ts";
+import { observed } from "../packages/db/test/support.ts";
 import { creditDeposit } from "../packages/ledger/src/index.ts";
 
 process.loadEnvFile(".env");
@@ -13,7 +14,6 @@ const onTest = (name: string) => {
   return url.toString();
 };
 const owner = new pg.Pool({ connectionString: onTest("DATABASE_URL_MIGRATE"), max: 4 });
-const worker = new pg.Pool({ connectionString: onTest("DATABASE_URL_WORKER"), max: 2 });
 const PASSWORD = "correct horse battery";
 
 // Each test comes from its own address, so rate limits do not leak between tests.
@@ -79,13 +79,15 @@ async function fund(c: Customer, symbol: string, decimals: number, amount: strin
   );
   const event = await q(
     "insert into chain_events(deposit_address_id,asset_network_id,network_id,txid,output_index,amount,confirmations) values ($1,$2,$3,$4,0,$5,1) returning id",
-    [addr, unit, net, `tx-${symbol}`, amount],
+    [addr, unit, net, txOf(symbol), amount],
   );
-  await creditDeposit(worker, event);
+  await observed(owner, event);
+  await creditDeposit(owner, event);
   if (usd !== null) {
     await owner.query("insert into price_snapshots values ($1,$2,'TEST',now() - interval '1 minute')", [asset, usd]);
   }
 }
+const txOf = (symbol: string) => createHash("sha256").update(symbol).digest("hex");
 const sym = () => `T${randomBytes(3).toString("hex").toUpperCase()}`;
 async function lastLink(email: string): Promise<string> {
   const { rows } = await owner.query(
@@ -297,7 +299,7 @@ test("shows exact holdings, value with timestamps, and only this customer's reco
   await expect(page.getByRole("row", { name: new RegExp(eth) })).toContainText("2.000000000000000001");
   await expect(page.getByRole("row", { name: new RegExp(odd) })).toContainText("1,234,567.89");
   await page.goto("/app/transactions");
-  await expect(page.getByText(`tx-${btc}`)).toBeVisible();
+  await expect(page.getByText(txOf(btc))).toBeVisible();
   for (const path of ["/app", "/app/wallets", "/app/transactions"]) {
     await page.goto(path);
     expect(await page.content()).not.toContain(theirs);

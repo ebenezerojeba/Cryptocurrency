@@ -26,6 +26,8 @@ const TITLES: Record<string, string> = {
   PAIR_CREATE: "Add an asset and network pair",
   PAIR_SET: "Change pair settings",
   JURISDICTION_DEPOSITS: "Open a country to deposits",
+  DEPOSIT_RELEASE: "Release a deposit under review",
+  DEPOSIT_REJECT: "Reject a deposit",
   LAUNCH_ITEM: "Record launch evidence",
   LEDGER_REVERSAL: "Reverse an orphaned deposit",
 };

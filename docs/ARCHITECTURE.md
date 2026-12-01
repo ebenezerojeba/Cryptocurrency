@@ -9,7 +9,7 @@ These hold in every phase. No setting or administrator role may switch them off.
 | # | Invariant | Enforced by |
 |---|---|---|
 | I1 | Every balance is the sum of double-entry ledger entries. There is no balance edit operation. | Database roles and triggers |
-| I2 | A deposit credit must reference one unique, confirmed on-chain event of the same amount. | Constraint trigger and unique key |
+| I2 | A deposit credit must reference one unique on-chain event that two independent observers, with separate logins and nodes, report identically and confirmed. | Constraint triggers, unique key, login-bound observer identity |
 | I3 | Ledger entries are append-only. Corrections are new, linked reversal transactions with two approvers. | Triggers and database grants |
 | I4 | A customer cannot spend more than their available balance, including under concurrency. | `CHECK (balance >= 0)` and row locks |
 | I5 | Value cannot move from one customer's account to another's. | Ledger flow rules, owner check |
@@ -70,6 +70,7 @@ Monorepo using npm workspaces:
 | `packages/market` | Prices, exchange rates, display valuations |
 | `packages/admin` | Administrator operations |
 | `packages/http` | Site configuration, security headers, client address |
+| `packages/chain` | Blockchain readers, observers, deposit processing, reconciliation |
 | `packages/ui` | Design tokens and shared components |
 
 Stack: Next.js 16, React 19, TypeScript, Tailwind 4, PostgreSQL, Prisma 7, a single-leader job loop using a PostgreSQL lock (no Redis or job library needed), next-intl, small audited cryptography libraries instead of wagmi, Vitest, Playwright. Versions are pinned exactly. On 2026-11-30 npm's `prisma@latest` was an 8.0 release candidate while `@prisma/client` was 7.10.1, so both are pinned to 7.10.1.

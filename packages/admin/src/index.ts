@@ -49,7 +49,9 @@ export type ApprovalKind =
   | "PAIR_CREATE"
   | "PAIR_SET"
   | "JURISDICTION_DEPOSITS"
-  | "LAUNCH_ITEM";
+  | "LAUNCH_ITEM"
+  | "DEPOSIT_RELEASE"
+  | "DEPOSIT_REJECT";
 
 const CODES =
   /^(UNAUTHENTICATED|FORBIDDEN|REAUTH_REQUIRED|INVALID_TOKEN|INVALID_INPUT|NOT_FOUND|NOT_PENDING|SELF_APPROVAL|REQUESTER_INELIGIBLE|APPROVAL_REQUIRED|STALE|KYC_INCOMPLETE|CONFLICTING_ROLES|LAST_SUPER_ADMINS|SANDBOX_ON_REAL_NETWORK)\b/;
@@ -333,7 +335,10 @@ export function createAdmin({ pool, encryptionKey, origin, issuer, now = Date.no
                  where n.id::text = r.payload->>'pairId') as pair,
               (select symbol from assets s where s.id::text = r.payload->>'assetId') as asset,
               (select name || case when is_test then ' (test)' else '' end from networks w where w.id::text = r.payload->>'networkId') as network,
-              coalesce((select email from admin_users x where x.id::text = r.payload->>'adminId'),
+              coalesce((select u.email || ', ' || (d.amount / power(10::numeric, n.decimals))::numeric(60, 18)::text || ' ' || s.symbol || ' on ' || w.name
+                          from deposits d join users u on u.id = d.user_id join asset_networks n on n.id = d.asset_network_id
+                          join assets s on s.id = n.asset_id join networks w on w.id = d.network_id where d.id::text = r.payload->>'depositId'),
+                       (select email from admin_users x where x.id::text = r.payload->>'adminId'),
                        (select d.kind || ', ' || d.jurisdiction || ', version ' || d.version || E':\\n' || d.body
                           from legal_documents d where d.id::text = r.payload->>'documentId'),
                        (select u.email || ', flags: ' || array_to_string(q.flags, ', ') from kyc_records q
@@ -377,6 +382,32 @@ export function createAdmin({ pool, encryptionKey, origin, issuer, now = Date.no
          left join custody_vaults v on v.id = n.vault_id order by s.symbol, w.name`,
       ),
     };
+  }
+  async function deposits(token: string) {
+    const rows = await read(
+      token,
+      "deposits.read",
+      `select d.id, d.user_id, d.txid, d.amount::text, d.status, d.reason, d.confirmations, d.created_at, u.email, s.symbol, w.name as network,
+              n.decimals, n.required_confirmations, c.flags,
+              (select t.id from ledger_transactions t where t.chain_event_id = d.chain_event_id) as ledger_id
+       from deposits d join users u on u.id = d.user_id join asset_networks n on n.id = d.asset_network_id
+       join assets s on s.id = n.asset_id join networks w on w.id = d.network_id left join deposit_screenings c on c.deposit_id = d.id
+       order by (d.status = 'UNDER_REVIEW') desc, d.created_at desc limit 200`,
+    );
+    const observers = await read(
+      token,
+      "deposits.read",
+      "select c.source, w.name as network, c.host, c.height, c.tip, c.updated_at from chain_cursors c join networks w on w.id = c.network_id order by w.name, c.source",
+    );
+    const books = await read(
+      token,
+      "deposits.read",
+      `select distinct on (r.asset_network_id) r.at, r.custody::text, r.ledger::text, r.liabilities::text, r.uncredited::text, r.status,
+              s.symbol, w.name as network, n.decimals
+       from reconciliation_runs r join asset_networks n on n.id = r.asset_network_id join assets s on s.id = n.asset_id
+       join networks w on w.id = n.network_id order by r.asset_network_id, r.id desc`,
+    );
+    return { deposits: rows, observers, books };
   }
   async function launch(token: string) {
     const items = await read(token, "launch.manage", "select * from launch_items order by item");
@@ -442,6 +473,7 @@ export function createAdmin({ pool, encryptionKey, origin, issuer, now = Date.no
     listApprovals,
     auditLog,
     assets,
+    deposits,
     launch,
     pauseDeposits: action<[pairId: string, reason: string], void>("pause_deposits", 2),
     deactivateAsset: action<[assetId: string, reason: string], void>("deactivate_asset", 2),

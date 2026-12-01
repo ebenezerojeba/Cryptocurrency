@@ -1,4 +1,5 @@
 import { createServer, type IncomingMessage, type Server } from "node:http";
+import { type AmlProvider, nodeUrls, processDeposits, reconcileAll, sandboxAml, scanAll } from "@platform/chain";
 import { type KycProvider, pollKyc, processWebhooks, receiveWebhook, sandboxKyc } from "@platform/compliance";
 import { type AppEnv, checkEnvironment, need, readAppEnv } from "@platform/http";
 import { refreshFx, refreshPrices, snapshotPortfolios } from "@platform/market";
@@ -18,6 +19,9 @@ export interface Job {
 export interface WorkerConfig {
   appEnv: AppEnv;
   custody: CustodyProvider | undefined;
+  custodySecret: string | undefined;
+  aml: AmlProvider | undefined;
+  nodes: Map<string, string>;
   databaseUrl: string;
   send: Send;
   marketData: boolean;
@@ -42,11 +46,22 @@ export function readWorkerConfig(env: Record<string, string | undefined>): Worke
   let custody: CustodyProvider | undefined;
   if (env.CUSTODY_PROVIDER) {
     if (env.CUSTODY_PROVIDER !== "SANDBOX") throw new Error(`Unknown CUSTODY_PROVIDER ${env.CUSTODY_PROVIDER}`);
-    custody = sandboxCustody(appEnv);
+    custody = sandboxCustody(appEnv, env.CUSTODY_SANDBOX_NODE || undefined);
+  }
+  const custodySecret = env.CUSTODY_WEBHOOK_SECRET || undefined;
+  if (custodySecret && custodySecret.length < 32)
+    throw new Error("CUSTODY_WEBHOOK_SECRET must be at least 32 characters");
+  let aml: AmlProvider | undefined;
+  if (env.AML_PROVIDER) {
+    if (env.AML_PROVIDER !== "SANDBOX") throw new Error(`Unknown AML_PROVIDER ${env.AML_PROVIDER}`);
+    aml = sandboxAml(appEnv);
   }
   return {
     appEnv,
     custody,
+    custodySecret,
+    aml,
+    nodes: nodeUrls(env, "RPC_URL_"),
     databaseUrl: need(env, "DATABASE_URL_WORKER"),
     send,
     marketData: env.MARKET_DATA !== "off",
@@ -79,7 +94,29 @@ export function jobsFor(pool: pg.Pool, c: WorkerConfig): Job[] {
     );
   }
   jobs.push({ name: "portfolio-snapshots", everyMs: 30 * MINUTE, run: () => snapshotPortfolios(pool) });
+  if (c.nodes.size) {
+    jobs.push({ name: "chain-scan", everyMs: 3_000, run: () => scanAll(pool, c.nodes) });
+    jobs.push({
+      name: "deposits",
+      everyMs: 3_000,
+      run: async () => {
+        const { failed } = await processDeposits(pool, c.aml);
+        if (failed) throw new Error(`${failed} deposits could not be processed or screened`);
+      },
+    });
+    if (c.custodySecret) jobs.push({ name: "custody-reports", everyMs: 60_000, run: () => checkCustodyReports(pool) });
+  }
   const custody = c.custody;
+  if (custody) {
+    jobs.push({
+      name: "reconciliation",
+      everyMs: 5 * MINUTE,
+      run: async () => {
+        const bad = await reconcileAll(pool, (p) => custody.balance(p));
+        if (bad.length) throw new Error(bad.join("; "));
+      },
+    });
+  }
   if (custody) {
     jobs.push({
       name: "deposit-addresses",
@@ -102,6 +139,18 @@ export function jobsFor(pool: pg.Pool, c: WorkerConfig): Job[] {
     );
   }
   return jobs;
+}
+
+/** Custody told us about a transaction. If our own observers never see it, someone must look. */
+export async function checkCustodyReports(pool: pg.Pool): Promise<void> {
+  await pool.query(
+    `update webhook_events e set processed_at = clock_timestamp() where provider = 'CUSTODY' and processed_at is null
+       and exists (select 1 from deposits d where d.txid = lower(regexp_replace(e.payload->>'ref', '^0x', '')))`,
+  );
+  const { rows } = await pool.query(
+    "select count(*)::int n from webhook_events where provider = 'CUSTODY' and processed_at is null and received_at < now() - interval '1 hour'",
+  );
+  if (rows[0].n) throw new Error(`${rows[0].n} transactions reported by custody were not found on chain`);
 }
 
 /** Runs a job, records its health, and never throws: one failing job must not stop the others. */
@@ -154,6 +203,7 @@ export async function becomeLeader(
   databaseUrl: string,
   stop: AbortSignal,
   lost: () => void,
+  lock = LEADER_LOCK,
 ): Promise<pg.Client | null> {
   const client = new pg.Client({ connectionString: databaseUrl, keepAlive: true });
   client.on("error", lost);
@@ -162,7 +212,7 @@ export async function becomeLeader(
   });
   await client.connect();
   while (!stop.aborted) {
-    const { rows } = await client.query("select pg_try_advisory_lock($1) as ok", [LEADER_LOCK]);
+    const { rows } = await client.query("select pg_try_advisory_lock($1) as ok", [lock]);
     if (rows[0].ok) return client;
     await new Promise((r) => setTimeout(r, 500));
   }
@@ -187,10 +237,16 @@ export function webhookServer(pool: pg.Pool, c: WorkerConfig): Server {
   const server = createServer(async (req, res) => {
     const end = (status: number) => res.writeHead(status, { connection: "close" }).end();
     try {
-      if (!c.kyc || req.method !== "POST" || req.url !== "/webhooks/kyc") return end(404);
+      const target =
+        req.url === "/webhooks/kyc" && c.kyc
+          ? { provider: c.kyc.provider.name, secret: c.kyc.secret }
+          : req.url === "/webhooks/custody" && c.custodySecret
+            ? { provider: "CUSTODY", secret: c.custodySecret }
+            : undefined;
+      if (!target || req.method !== "POST") return end(404);
       const body = await readBody(req);
       if (body === null) return end(413);
-      await receiveWebhook(pool, c.kyc.provider.name, c.kyc.secret, {
+      await receiveWebhook(pool, target.provider, target.secret, {
         signature: String(req.headers["x-signature"] ?? ""),
         timestamp: String(req.headers["x-timestamp"] ?? ""),
         body,
@@ -214,7 +270,7 @@ export async function startWorker(c: WorkerConfig, onLost: () => void): Promise<
   await checkEnvironment(pool, c.appEnv);
   // Every instance accepts webhooks, since storing one is idempotent. Only the leader runs jobs.
   const server = webhookServer(pool, c);
-  if (c.kyc) await new Promise<void>((ok) => server.listen(c.port, "127.0.0.1", ok));
+  if (c.kyc || c.custodySecret) await new Promise<void>((ok) => server.listen(c.port, "127.0.0.1", ok));
   const running = becomeLeader(c.databaseUrl, stopper.signal, onLost).then(async (leader) => {
     if (!leader) return;
     console.log("worker: active");

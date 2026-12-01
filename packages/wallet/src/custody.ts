@@ -16,13 +16,24 @@ export interface AddressRequest {
 export interface CustodyProvider {
   readonly name: string;
   createAddress(request: AddressRequest): Promise<{ address: string; ref: string }>;
+  /** What the vault holds, in smallest units. Null when it cannot say: never a guess. */
+  balance(pair: { vaultRef: string; network: string; contract: string | null }): Promise<bigint | null>;
 }
 
 /** SANDBOX: nobody holds keys to these addresses. Anything sent to them is lost. Test networks only. */
-export function sandboxCustody(appEnv: string | undefined): CustodyProvider {
+export function sandboxCustody(appEnv: string | undefined, simulator?: string): CustodyProvider {
   if (appEnv !== "development") throw new Error("The custody sandbox is allowed only when APP_ENV=development");
   return {
     name: "SANDBOX",
+    async balance({ contract }) {
+      if (!simulator) return null;
+      const r = await fetch(`${simulator.replace(/\/$/, "")}/simulate/balance`, {
+        method: "POST",
+        body: JSON.stringify({ contract }),
+      });
+      const { amount } = (await r.json()) as { amount?: unknown };
+      return typeof amount === "string" && /^\d+$/.test(amount) ? BigInt(amount) : null;
+    },
     async createAddress(r) {
       if (!r.test) throw new Error("The custody sandbox refuses real networks");
       const digest = createHash("sha256").update(`sandbox|${r.vaultRef}|${r.network}|${r.key}`).digest();

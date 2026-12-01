@@ -102,3 +102,50 @@ export async function depositOptions(s: Session): Promise<DepositOption[]> {
   );
   return rows;
 }
+
+export interface DepositRow {
+  id: string;
+  at: Date;
+  symbol: string;
+  network: string;
+  decimals: number;
+  amount: string;
+  status: "PENDING" | "CONFIRMING" | "CONFIRMED" | "CREDITED" | "FAILED" | "UNDER_REVIEW";
+  confirmations: string;
+  required: number;
+  txid: string;
+}
+export async function deposits(s: Session): Promise<DepositRow[]> {
+  const { rows } = await services().pool.query(
+    `select d.id, d.created_at as at, a.symbol, w.name as network, n.decimals, d.amount::text, d.status,
+            d.confirmations::text, n.required_confirmations as required, d.txid
+     from deposits d join asset_networks n on n.id = d.asset_network_id join assets a on a.id = n.asset_id
+     join networks w on w.id = d.network_id where d.user_id = $1 order by d.created_at desc limit 200`,
+    [s.userId],
+  );
+  return rows;
+}
+
+/** Notes the customer left that match nothing we have seen. */
+export async function openClaims(
+  s: Session,
+): Promise<{ id: string; at: Date; network: string; txid: string; old: boolean }[]> {
+  const { rows } = await services().pool.query(
+    `select c.id, c.created_at as at, w.name as network, c.txid, c.created_at < now() - interval '24 hours' as old
+     from deposit_claims c join networks w on w.id = c.network_id where c.user_id = $1
+       and not exists (select 1 from deposits d where d.user_id = c.user_id and d.network_id = c.network_id and d.txid = c.txid)
+     order by c.created_at desc limit 50`,
+    [s.userId],
+  );
+  return rows;
+}
+
+/** Networks on which this customer has a deposit address. */
+export async function claimNetworks(s: Session): Promise<{ id: string; name: string }[]> {
+  const { rows } = await services().pool.query(
+    `select distinct w.id, w.name from deposit_addresses d join asset_networks n on n.id = d.asset_network_id
+     join networks w on w.id = n.network_id where d.user_id = $1 order by w.name`,
+    [s.userId],
+  );
+  return rows;
+}

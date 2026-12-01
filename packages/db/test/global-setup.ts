@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import pg from "pg";
 import type { TestProject } from "vitest/node";
 
-const ROLES = ["superuser", "migrate", "web", "admin", "worker", "signer"] as const;
+const ROLES = ["superuser", "migrate", "web", "admin", "worker", "verifier", "signer"] as const;
 
 declare module "vitest" {
   interface ProvidedContext {

@@ -1,13 +1,13 @@
 // The commit-time checks are a second layer behind the posting functions. These tests go
 // around the functions as the schema owner, so that each layer is proven on its own.
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import pg from "pg";
 import { afterAll, beforeEach, expect, inject, it } from "vitest";
+import { observed } from "../../db/test/support.ts";
 
 const urls = inject("urls");
 const db = new pg.Pool({ connectionString: urls.migrate });
-const worker = new pg.Pool({ connectionString: urls.worker });
-afterAll(() => Promise.all([db.end(), worker.end()]));
+afterAll(() => db.end());
 
 const id = async (text: string, params: unknown[] = []): Promise<string> =>
   String((await db.query(text, params)).rows[0].id);
@@ -38,12 +38,16 @@ beforeEach(async () => {
   held = await account("CUSTOMER_WITHDRAWAL_HOLD", user);
 });
 
-const event = (confirmations: number, orphaned = false) =>
-  id(
+// The observers have always seen enough here, so each test isolates the older checks.
+const event = async (confirmations: number, orphaned = false) => {
+  const e = await id(
     `insert into chain_events(deposit_address_id, asset_network_id, network_id, txid, output_index, amount, confirmations, orphaned)
      values ($1,$2,$3,$4,0,100,$5,$6) returning id`,
-    [address, unit, network, randomUUID(), confirmations, orphaned],
+    [address, unit, network, randomBytes(32).toString("hex"), confirmations, orphaned],
   );
+  await observed(db, e, 3);
+  return e;
+};
 const post = (kind: string, debit: string, credit: string, amount: number, ev: string | null, rev: string | null) =>
   id("select ledger_post($1,$2,$3,$4,$5,$6,$7) id", [randomUUID(), kind, debit, credit, amount, ev, rev]);
 const deposit = async () => post("DEPOSIT", custody, available, 100, await event(3), null);
@@ -56,7 +60,7 @@ it("commit check rejects an unconfirmed, orphaned or wrong-amount deposit", asyn
 
 it("the credit function itself refuses an unconfirmed deposit before commit", async () => {
   const e = await event(2);
-  const c = await worker.connect();
+  const c = await db.connect();
   try {
     await c.query("begin");
     await expect(c.query("select ledger_credit_deposit($1)", [e])).rejects.toThrow(/not backed/);

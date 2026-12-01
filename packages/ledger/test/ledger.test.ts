@@ -1,6 +1,7 @@
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, inject, it } from "vitest";
+import { observed } from "../../db/test/support.ts";
 import {
   audit,
   balances,
@@ -51,7 +52,7 @@ async function event(
   user: string,
   amount: bigint,
   confirmations = 3,
-  txid: string = randomUUID(),
+  txid: string = randomBytes(32).toString("hex"),
   index = 0,
 ): Promise<string> {
   let address = addresses.get(user + unit);
@@ -63,13 +64,15 @@ async function event(
     );
     addresses.set(user + unit, address);
   }
-  return one(
-    worker,
+  const id = await one(
+    migrate,
     "insert into chain_events(deposit_address_id, asset_network_id, network_id, txid, output_index, amount, confirmations) values ($1,$2,$3,$4,$5,$6,$7) returning id",
     [address, unit, network, txid, index, amount.toString(), confirmations],
   );
+  await observed(migrate, id);
+  return id;
 }
-const fund = async (user: string, amount: bigint) => creditDeposit(worker, await event(user, amount));
+const fund = async (user: string, amount: bigint) => creditDeposit(migrate, await event(user, amount));
 const hold = (userId: string, amount: bigint, key: string = randomUUID(), assetNetworkId = unit) =>
   holdForWithdrawal(web, { key, userId, assetNetworkId, amount });
 const balance = async (user: string, kind = "CUSTOMER_AVAILABLE") =>
@@ -109,22 +112,22 @@ describe("I2 deposits", () => {
   });
   it("credits once when replayed, including concurrently", async () => {
     const e = await event(alice, 500n);
-    const ids = await Promise.all(Array.from({ length: 10 }, () => creditDeposit(worker, e)));
+    const ids = await Promise.all(Array.from({ length: 10 }, () => creditDeposit(migrate, e)));
     expect(new Set(ids).size).toBe(1);
     expect(await balance(alice)).toBe(500n);
   });
   it("rejects a second record of the same chain output but accepts another output", async () => {
-    const tx = randomUUID();
+    const tx = randomBytes(32).toString("hex");
     await event(alice, 5n, 3, tx, 0);
     await expect(event(bob, 5n, 3, tx, 0)).rejects.toThrow(/duplicate key/);
     await event(alice, 5n, 3, tx, 1);
   });
   it("rejects unconfirmed, orphaned and unknown events", async () => {
-    await expect(creditDeposit(worker, await event(alice, 5n, 2))).rejects.toThrow(/not backed/);
+    await expect(creditDeposit(migrate, await event(alice, 5n, 2))).rejects.toThrow(/not backed/);
     const e = await event(alice, 5n);
-    await worker.query("update chain_events set orphaned = true where id = $1", [e]);
-    await expect(creditDeposit(worker, e)).rejects.toThrow(/not backed/);
-    await expect(creditDeposit(worker, randomUUID())).rejects.toThrow(/unknown chain event/);
+    await migrate.query("update chain_events set orphaned = true where id = $1", [e]);
+    await expect(creditDeposit(migrate, e)).rejects.toThrow(/not backed/);
+    await expect(creditDeposit(migrate, randomUUID())).rejects.toThrow(/unknown chain event/);
     expect(await balance(alice)).toBe(0n);
   });
   it("does not let the worker alter or delete an event, or change its owner", async () => {
@@ -143,7 +146,7 @@ describe("I2 deposits", () => {
       [alice, unit, randomUUID()],
     );
     await expect(
-      worker.query(
+      migrate.query(
         "insert into chain_events(deposit_address_id, asset_network_id, network_id, txid, output_index, amount) values ($1,$2,$3,'x',0,1)",
         [addr, otherUnit, network],
       ),
@@ -174,7 +177,6 @@ describe("I1 and I3 balances and history", () => {
     expect(Object.fromEntries(r.rows.map((x) => [x.proname, x.roles.sort()]))).toEqual({
       audit_append: ["cp_signer", "cp_web", "cp_worker"],
       audit_verify: ["cp_admin", "cp_worker"],
-      ledger_credit_deposit: ["cp_worker"],
       ledger_hold_withdrawal: ["cp_web"],
       ledger_release_hold: ["cp_worker"],
       ledger_verify: ["cp_admin", "cp_worker"],
@@ -227,7 +229,7 @@ describe("I3 reversal", () => {
 
   it("needs an orphaned deposit and two approvers other than the requester, once", async () => {
     const e = await event(alice, 100n);
-    const tx = await creditDeposit(worker, e);
+    const tx = await creditDeposit(migrate, e);
     const [a, b, c] = [await newAdmin(), await newAdmin(), await newAdmin()];
     const req = await request(tx, a);
     await expect(approve(req, a)).rejects.toThrow(/own reversal/);
@@ -236,16 +238,16 @@ describe("I3 reversal", () => {
     await expect(reverseDeposit(migrate, req)).rejects.toThrow(/two approvals/);
     await approve(req, c);
     await expect(reverseDeposit(migrate, req)).rejects.toThrow(/orphaned on chain/);
-    await worker.query("update chain_events set orphaned = true where id = $1", [e]);
+    await migrate.query("update chain_events set orphaned = true where id = $1", [e]);
     const first = await reverseDeposit(migrate, req);
     expect(await reverseDeposit(migrate, req)).toBe(first);
     expect(await balance(alice)).toBe(0n);
   });
   it("fails rather than overdraw when the funds are already committed", async () => {
     const e = await event(alice, 100n);
-    const tx = await creditDeposit(worker, e);
+    const tx = await creditDeposit(migrate, e);
     await hold(alice, 60n);
-    await worker.query("update chain_events set orphaned = true where id = $1", [e]);
+    await migrate.query("update chain_events set orphaned = true where id = $1", [e]);
     const req = await request(tx, await newAdmin());
     await approve(req, await newAdmin());
     await approve(req, await newAdmin());

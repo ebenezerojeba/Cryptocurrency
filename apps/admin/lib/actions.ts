@@ -288,3 +288,14 @@ export const closeCountryDeposits = async (_: FormState, f: FormData): Promise<F
   attempt(f, "Country closed to deposits.", (t) =>
     services().admin.closeDeposits(t, text(f, "code"), text(f, "reason")),
   );
+
+// ---------- deposits ----------
+
+export const requestDepositRelease = async (_: FormState, f: FormData): Promise<FormState> =>
+  ask(f, "DEPOSIT_RELEASE", { depositId: text(f, "depositId"), reason: text(f, "expected") });
+export const requestDepositReject = async (_: FormState, f: FormData): Promise<FormState> =>
+  ask(f, "DEPOSIT_REJECT", {
+    depositId: text(f, "depositId"),
+    reason: text(f, "expected"),
+    message: text(f, "message"),
+  });

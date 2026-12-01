@@ -10,7 +10,7 @@ const root = resolve(import.meta.dirname, "..");
 const envFile = join(root, ".env");
 const data = join(root, ".local", "pg");
 const port = 54329;
-const ROLES = ["migrate", "web", "admin", "worker", "signer"] as const;
+const ROLES = ["migrate", "web", "admin", "worker", "verifier", "signer"] as const;
 const DATABASES = ["crypto_dev", "crypto_test"];
 
 function bin(name: string): string {
@@ -105,10 +105,13 @@ async function setup(): Promise<void> {
     WEB_ORIGIN: "http://localhost:3000",
     ADMIN_ORIGIN: "http://127.0.0.1:3001",
     TRUSTED_PROXY_HOPS: "0",
+    // Added in Phase 5, for installations that already existed.
+    DATABASE_URL_VERIFIER: `postgresql://cp_verifier:${randomBytes(24).toString("hex")}@127.0.0.1:${port}/crypto_dev`,
   };
   for (const [name, value] of Object.entries(additions)) {
     if (!new RegExp(`^${name}=`, "m").test(existing)) appendFileSync(envFile, `${name}=${value}\n`);
   }
+  process.loadEnvFile(envFile);
   await start();
   const admin = new pg.Client({ connectionString: superUrl("postgres") });
   await admin.connect();
@@ -122,7 +125,7 @@ async function setup(): Promise<void> {
     const found = await admin.query("select 1 from pg_database where datname = $1", [db]);
     if (!found.rowCount) await admin.query(`create database ${db} owner cp_migrate`);
     await admin.query(`revoke all on database ${db} from public`);
-    await admin.query(`grant connect on database ${db} to cp_web, cp_admin, cp_worker, cp_signer`);
+    await admin.query(`grant connect on database ${db} to cp_web, cp_admin, cp_worker, cp_verifier, cp_signer`);
     const c = new pg.Client({ connectionString: superUrl(db) });
     await c.connect();
     await c.query("alter schema public owner to cp_migrate");

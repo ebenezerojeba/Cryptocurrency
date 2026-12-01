@@ -26,7 +26,7 @@
   },
   "overrides": [
     {
-      "includes": ["apps/web/components/tables.tsx"],
+      "includes": ["apps/web/components/tables.tsx", "apps/web/components/deposit-list.tsx"],
       "linter": {
         "rules": {
           "a11y": {

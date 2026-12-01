@@ -201,6 +201,33 @@
       "LAUNCH": "Deposits are not open to the public yet. Do not send funds.",
       "COUNTRY": "Deposits are not available in your country of residence. Do not send funds.",
       "IDENTITY": "Verify your identity before depositing. Do not send funds until then."
+    },
+    "history": "Your deposits",
+    "none": "No deposits have been detected yet.",
+    "date": "Detected",
+    "asset": "Asset",
+    "amount": "Amount",
+    "status": "Status",
+    "transaction": "Transaction",
+    "progress": "Confirming: {done} of {needed}",
+    "state": {
+      "PENDING": "Pending: seen on the network",
+      "CONFIRMED": "Confirmed: being checked",
+      "CREDITED": "Credited to your balance",
+      "FAILED": "Not credited. Check your email",
+      "UNDER_REVIEW": "Under review by our team"
+    },
+    "claim": {
+      "title": "Cannot see your deposit?",
+      "intro": "Most deposits appear by themselves. If yours has not, tell us its transaction hash. This helps us look for it, but a deposit is credited only when we see it on the blockchain ourselves.",
+      "txid": "Transaction hash",
+      "submit": "Report transaction",
+      "saved": "Reported. We will look for this transaction.",
+      "looking": "Looking for it on the network",
+      "notFound": "Not found on this network. Check the hash and the network",
+      "INVALID": "Enter the full transaction hash: 64 letters and digits.",
+      "NO_ADDRESS": "You have no deposit address on that network.",
+      "LIMIT": "You have reported 10 transactions today. Try again tomorrow."
     }
   },
   "investments": {

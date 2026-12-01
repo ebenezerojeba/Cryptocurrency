@@ -1,0 +1,12 @@
+{
+  "name": "@platform/chain",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@scure/base": "^2.0.0"
+  }
+}

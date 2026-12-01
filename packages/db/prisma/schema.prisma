@@ -48,9 +48,12 @@ model asset_networks {
   networks                 networks                   @relation(fields: [network_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   custody_vaults           custody_vaults?            @relation(fields: [vault_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   chain_events             chain_events[]
+  chain_observations       chain_observations[]
   deposit_address_requests deposit_address_requests[]
   deposit_addresses        deposit_addresses[]
+  deposits                 deposits[]
   ledger_accounts          ledger_accounts[]
+  reconciliation_runs      reconciliation_runs[]
 
   @@unique([asset_id, network_id])
 }
@@ -94,6 +97,7 @@ model chain_events {
   asset_networks      asset_networks       @relation(fields: [asset_network_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   deposit_addresses   deposit_addresses    @relation(fields: [deposit_address_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   networks            networks             @relation(fields: [network_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  deposits            deposits?
   ledger_transactions ledger_transactions?
 
   @@unique([network_id, txid, output_index])
@@ -202,16 +206,20 @@ model ledger_transactions {
 }
 
 model networks {
-  id             String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  code           String           @unique
-  name           String
-  active         Boolean          @default(false)
-  family         String           @default("EVM")
-  chain_id       BigInt?          @unique(where: raw("(chain_id IS NOT NULL)"))
-  is_test        Boolean          @default(false)
-  address_owners address_owners[]
-  asset_networks asset_networks[]
-  chain_events   chain_events[]
+  id                 String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code               String               @unique
+  name               String
+  active             Boolean              @default(false)
+  family             String               @default("EVM")
+  chain_id           BigInt?              @unique(where: raw("(chain_id IS NOT NULL)"))
+  is_test            Boolean              @default(false)
+  address_owners     address_owners[]
+  asset_networks     asset_networks[]
+  chain_cursors      chain_cursors[]
+  chain_events       chain_events[]
+  chain_observations chain_observations[]
+  deposit_claims     deposit_claims[]
+  deposits           deposits[]
 }
 
 /// This model contains an expression index which requires additional setup for migrations. Visit https://pris.ly/d/expression-indexes for more info.
@@ -226,6 +234,8 @@ model users {
   consents                 consents[]
   deposit_address_requests deposit_address_requests[]
   deposit_addresses        deposit_addresses[]
+  deposit_claims           deposit_claims[]
+  deposits                 deposits[]
   devices                  devices[]
   kyc_records              kyc_records?
   ledger_accounts          ledger_accounts[]
@@ -675,4 +685,112 @@ model wallet_connections {
   users       users     @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
   @@index([user_id])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model chain_blocks {
+  source        String
+  network_id    String        @db.Uuid
+  height        BigInt
+  hash          String
+  chain_cursors chain_cursors @relation(fields: [source, network_id], references: [source, network_id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([source, network_id, height])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model chain_cursors {
+  source       String
+  network_id   String         @db.Uuid
+  host         String
+  height       BigInt
+  tip          BigInt
+  updated_at   DateTime       @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  chain_blocks chain_blocks[]
+  networks     networks       @relation(fields: [network_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([source, network_id])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model chain_observations {
+  id               BigInt         @id @default(autoincrement())
+  source           String
+  network_id       String         @db.Uuid
+  txid             String
+  output_index     Int
+  asset_network_id String         @db.Uuid
+  address_key      String
+  amount           Decimal        @db.Decimal(78, 0)
+  height           BigInt
+  block_hash       String
+  removed_at       DateTime?      @db.Timestamptz(6)
+  asset_networks   asset_networks @relation(fields: [asset_network_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  networks         networks       @relation(fields: [network_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([source, network_id, txid, output_index], map: "chain_observations_live", where: raw("(removed_at IS NULL)"))
+  @@index([network_id, txid, output_index])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model deposit_claims {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id    String   @db.Uuid
+  network_id String   @db.Uuid
+  txid       String
+  created_at DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  networks   networks @relation(fields: [network_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users      users    @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([user_id, network_id, txid])
+}
+
+model deposit_screenings {
+  deposit_id String   @id @db.Uuid
+  provider   String
+  flags      String[]
+  at         DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  deposits   deposits @relation(fields: [deposit_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model deposits {
+  id                 String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id            String              @db.Uuid
+  network_id         String              @db.Uuid
+  txid               String
+  output_index       Int
+  asset_network_id   String              @db.Uuid
+  amount             Decimal             @db.Decimal(78, 0)
+  status             String
+  reason             String?
+  confirmations      BigInt              @default(0)
+  released           Boolean             @default(false)
+  chain_event_id     String?             @unique @db.Uuid
+  created_at         DateTime            @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  updated_at         DateTime            @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  deposit_screenings deposit_screenings?
+  asset_networks     asset_networks      @relation(fields: [asset_network_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  chain_events       chain_events?       @relation(fields: [chain_event_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  networks           networks            @relation(fields: [network_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users              users               @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([network_id, txid, output_index])
+  @@index([status])
+  @@index([user_id, created_at(sort: Desc)])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model reconciliation_runs {
+  id               BigInt         @id @default(autoincrement())
+  asset_network_id String         @db.Uuid
+  at               DateTime       @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  custody          Decimal?       @db.Decimal(78, 0)
+  ledger           Decimal        @db.Decimal(78, 0)
+  liabilities      Decimal        @db.Decimal(78, 0)
+  uncredited       Decimal        @db.Decimal(78, 0)
+  status           String
+  asset_networks   asset_networks @relation(fields: [asset_network_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([asset_network_id, id(sort: Desc)])
 }

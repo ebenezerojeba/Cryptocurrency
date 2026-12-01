@@ -1,7 +1,8 @@
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { creditDeposit } from "@platform/ledger";
 import pg from "pg";
 import { afterAll, beforeEach, expect, inject, it } from "vitest";
+import { observed } from "../../db/test/support.ts";
 import {
   latestPrices,
   portfolioHistory,
@@ -44,9 +45,10 @@ async function holding(decimals: number, amount: string, priceId: string | null)
   );
   const event = await id(
     "insert into chain_events(deposit_address_id,asset_network_id,network_id,txid,output_index,amount,confirmations) values ($1,$2,$3,$4,0,$5,1) returning id",
-    [addr, unit, net, tag, amount],
+    [addr, unit, net, randomBytes(32).toString("hex"), amount],
   );
-  await creditDeposit(worker, event);
+  await observed(owner, event);
+  await creditDeposit(owner, event);
   return asset;
 }
 
