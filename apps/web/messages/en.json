@@ -282,7 +282,8 @@
       "TWO_FACTOR": "Turn on two-factor authentication to withdraw.",
       "ASSET": "Withdrawals of this asset on this network are paused. Your balance is safe.",
       "SECURITY_HOLD": "Withdrawals are paused for 24 hours after a security change.",
-      "IDENTITY": "Your identity must be verified, and your documents valid, to withdraw."
+      "IDENTITY": "Your identity must be verified, and your documents valid, to withdraw.",
+      "PAUSED": "Withdrawals are paused. Your balance is safe."
     },
     "state": {
       "REQUESTED": "Requested: being checked",
@@ -319,7 +320,8 @@
       "BLOCKED_TWO_FACTOR": "Turn on two-factor authentication to withdraw.",
       "BLOCKED_ASSET": "Withdrawals of this asset on this network are paused.",
       "BLOCKED_SECURITY_HOLD": "Withdrawals are paused for 24 hours after a security change.",
-      "BLOCKED_IDENTITY": "Your identity must be verified to withdraw."
+      "BLOCKED_IDENTITY": "Your identity must be verified to withdraw.",
+      "BLOCKED_PAUSED": "Withdrawals are paused at the moment. Your balance is safe."
     }
   },
   "transactions": {

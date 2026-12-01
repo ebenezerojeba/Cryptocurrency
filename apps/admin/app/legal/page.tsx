@@ -47,7 +47,7 @@ export default async function Legal() {
           <p>{d.published_at ? `Published ${when(d.published_at)}. It can no longer be changed.` : "Draft"}</p>
           <details>
             <summary className="min-h-8 cursor-pointer">Read the text</summary>
-            <p className="whitespace-pre-wrap break-words">{d.body}</p>
+            <p className="whitespace-pre-wrap wrap-anywhere">{d.body}</p>
           </details>
           {!d.published_at && (
             <Panel title="Request publication">

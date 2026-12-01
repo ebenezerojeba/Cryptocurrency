@@ -25,6 +25,7 @@ const CODES = [
   "BLOCKED_ASSET",
   "BLOCKED_SECURITY_HOLD",
   "BLOCKED_IDENTITY",
+  "BLOCKED_PAUSED",
 ] as const;
 export type WithdrawalCode = (typeof CODES)[number];
 export class WithdrawalError extends Error {

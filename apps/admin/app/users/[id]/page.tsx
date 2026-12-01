@@ -1,6 +1,7 @@
 import { AdminError } from "@platform/admin";
 import { ActionForm } from "@platform/ui/forms";
 import { notFound } from "next/navigation";
+import { PauseForm } from "@/components/pause-form";
 import { AdminPage, Area, country, Field, inDays, Panel, Scroll, when, words } from "@/components/ui";
 import { extendReview, reinstate, suspend } from "@/lib/actions";
 import { units } from "@/lib/format";
@@ -32,7 +33,7 @@ export default async function User({ params }: { params: Promise<{ id: string }>
         {facts.map(([k, v]) => (
           <div key={k}>
             <dt className="text-sm text-muted">{k}</dt>
-            <dd className="break-words">{v}</dd>
+            <dd className="wrap-anywhere">{v}</dd>
           </div>
         ))}
       </dl>
@@ -92,6 +93,19 @@ export default async function User({ params }: { params: Promise<{ id: string }>
               </Panel>
             </>
           )}
+        </section>
+      )}
+      {me.permissions.includes("controls.pause") && (
+        <section>
+          <Panel title="Pause this customer's withdrawals">
+            <p>The customer keeps access to their account. To end a pause, use the Control center.</p>
+            <PauseForm
+              scope="USER"
+              submit="Pause withdrawals"
+              target={u.id}
+              message="Withdrawals from your account are paused while we complete a check. Your balance is safe."
+            />
+          </Panel>
         </section>
       )}
       <section className="grid gap-3">

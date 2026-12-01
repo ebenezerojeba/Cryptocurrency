@@ -123,6 +123,7 @@ const NAV = [
   ["/users", "Customers", "users.read"],
   ["/kyc", "Identity", "kyc.review"],
   ["/withdrawals", "Withdrawals", "withdrawals.read"],
+  ["/controls", "Control center", "controls.read"],
   ["/deposits", "Deposits", "deposits.read"],
   ["/approvals", "Approvals", "approvals.read"],
   ["/assets", "Assets", "assets.manage"],

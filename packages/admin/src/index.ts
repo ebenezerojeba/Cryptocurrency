@@ -24,7 +24,8 @@ export type AdminErrorCode =
   | "CONFLICTING_ROLES"
   | "LAST_SUPER_ADMINS"
   | "SANDBOX_ON_REAL_NETWORK"
-  | "BLOCKED";
+  | "BLOCKED"
+  | "ALREADY_PAUSED";
 
 export class AdminError extends Error {
   readonly code: AdminErrorCode;
@@ -53,10 +54,12 @@ export type ApprovalKind =
   | "LAUNCH_ITEM"
   | "DEPOSIT_RELEASE"
   | "DEPOSIT_REJECT"
-  | "WITHDRAWAL_POLICY";
+  | "WITHDRAWAL_POLICY"
+  | "WITHDRAWALS_RESUME"
+  | "WITHDRAWALS_RESUME_ALL";
 
 const CODES =
-  /^(UNAUTHENTICATED|FORBIDDEN|REAUTH_REQUIRED|INVALID_TOKEN|INVALID_INPUT|NOT_FOUND|NOT_PENDING|SELF_APPROVAL|REQUESTER_INELIGIBLE|APPROVAL_REQUIRED|STALE|KYC_INCOMPLETE|CONFLICTING_ROLES|LAST_SUPER_ADMINS|SANDBOX_ON_REAL_NETWORK)\b/;
+  /^(UNAUTHENTICATED|FORBIDDEN|REAUTH_REQUIRED|INVALID_TOKEN|INVALID_INPUT|NOT_FOUND|NOT_PENDING|SELF_APPROVAL|REQUESTER_INELIGIBLE|APPROVAL_REQUIRED|STALE|KYC_INCOMPLETE|CONFLICTING_ROLES|LAST_SUPER_ADMINS|SANDBOX_ON_REAL_NETWORK|ALREADY_PAUSED)\b/;
 
 function translate(e: unknown): unknown {
   const { message = "", code = "", constraint = "" } = e as { message?: string; code?: string; constraint?: string };
@@ -337,6 +340,12 @@ export function createAdmin({ pool, encryptionKey, origin, issuer, now = Date.no
               (select json_build_object('symbol', s.symbol, 'network', w.name, 'decimals', n.decimals) from asset_networks n
                  join assets s on s.id = n.asset_id join networks w on w.id = n.network_id
                  where n.id::text = r.payload->>'pairId') as pair,
+              (select json_build_object('scope', p.scope, 'message', p.customer_message, 'reason', p.reason,
+                 'target', case p.scope when 'ASSET' then (select symbol from assets where id::text = p.target)
+                   when 'NETWORK' then (select name from networks where id::text = p.target)
+                   when 'PAIR' then (select s.symbol || ' on ' || w.name from asset_networks n join assets s on s.id = n.asset_id join networks w on w.id = n.network_id where n.id::text = p.target)
+                   when 'USER' then (select email from users where id::text = p.target) else p.target end)
+                 from withdrawal_pauses p where p.id::text = r.payload->>'pauseId') as pause,
               (select symbol from assets s where s.id::text = r.payload->>'assetId') as asset,
               (select name || case when is_test then ' (test)' else '' end from networks w where w.id::text = r.payload->>'networkId') as network,
               coalesce((select u.email || ', ' || (d.amount / power(10::numeric, n.decimals))::numeric(60, 18)::text || ' ' || s.symbol || ' on ' || w.name
@@ -469,6 +478,35 @@ export function createAdmin({ pool, encryptionKey, origin, issuer, now = Date.no
       ),
     };
   }
+  async function controls(token: string) {
+    const list = (text: string) => read(token, "controls.read", text);
+    const name = `case p.scope when 'ASSET' then (select symbol from assets where id::text = p.target)
+      when 'NETWORK' then (select name from networks where id::text = p.target)
+      when 'PAIR' then (select s.symbol || ' on ' || w.name from asset_networks n join assets s on s.id = n.asset_id join networks w on w.id = n.network_id where n.id::text = p.target)
+      when 'USER' then (select email from users where id::text = p.target) else p.target end as name`;
+    return {
+      open: await list(
+        `select p.*, a.email as started_by_email, p.review_at <= clock_timestamp() as overdue, ${name}
+         from withdrawal_pauses p join admin_users a on a.id = p.started_by where p.ended_at is null
+         order by p.scope = 'EMERGENCY' desc, p.scope = 'GLOBAL' desc, p.started_at`,
+      ),
+      past: await list(
+        `select p.*, a.email as started_by_email, ${name} from withdrawal_pauses p join admin_users a on a.id = p.started_by
+         where p.ended_at is not null order by p.ended_at desc limit 50`,
+      ),
+      assets: await list("select id, symbol from assets order by symbol"),
+      networks: await list("select id, name from networks order by name"),
+      pairs: await list(
+        "select n.id, s.symbol || ' on ' || w.name as name from asset_networks n join assets s on s.id = n.asset_id join networks w on w.id = n.network_id order by 2",
+      ),
+      countries: await list("select code from jurisdictions order by code"),
+      waiting: (
+        await list(
+          "select count(*)::int as n from withdrawals where status in ('REQUESTED','PENDING_REVIEW','UNDER_REVIEW','APPROVED')",
+        )
+      )[0]?.n as number,
+    };
+  }
   async function launch(token: string) {
     const items = await read(token, "launch.manage", "select * from launch_items order by item");
     const [state] = await read(token, "launch.manage", "select launch_ready() as ready, is_production() as production");
@@ -532,6 +570,12 @@ export function createAdmin({ pool, encryptionKey, origin, issuer, now = Date.no
     overdueReviews,
     listApprovals,
     auditLog,
+    controls,
+    pauseWithdrawals: action<
+      [scope: string, target: string, category: string, message: string, reason: string, reviewAt: Date],
+      string
+    >("withdrawals_pause", 6),
+    extendPause: action<[pauseId: string, reason: string, reviewAt: Date], void>("withdrawals_pause_extend", 3),
     withdrawals,
     withdrawal,
     takeWithdrawal: action<[id: string], void>("withdrawal_take", 1),

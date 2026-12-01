@@ -30,11 +30,13 @@ const MESSAGES: Record<string, string> = {
   CONFLICTING_ROLES: "One person cannot hold these roles together.",
   SANDBOX_ON_REAL_NETWORK:
     "Sandbox custody can serve test networks only. Coins sent to it on a real network would be lost.",
+  ALREADY_PAUSED: "This is already paused.",
   LAST_SUPER_ADMINS: "At least two super administrators must stay active.",
 };
 
 /** Why an approval was refused although the administrator may approve. */
 const BLOCKED: Record<string, string> = {
+  BLOCKED_PAUSED: "Withdrawals are paused. See the Control center.",
   BLOCKED_ACCOUNT: "The customer's account is restricted.",
   BLOCKED_TWO_FACTOR: "The customer turned two-factor authentication off.",
   BLOCKED_ASSET: "Withdrawals of this asset or network are paused.",
@@ -350,3 +352,26 @@ export const requestWithdrawalPolicy = async (_: FormState, f: FormData): Promis
     dailyLimit,
   });
 };
+
+// ---------- withdrawal control center ----------
+
+export const pauseWithdrawals = async (_: FormState, f: FormData): Promise<FormState> =>
+  attempt(f, "Withdrawals are paused. Customers with open requests were emailed.", (t) =>
+    services().admin.pauseWithdrawals(
+      t,
+      text(f, "scope"),
+      text(f, "target"),
+      text(f, "category"),
+      text(f, "message"),
+      text(f, "reason"),
+      reviewDate(f),
+    ),
+  );
+export const extendPause = async (_: FormState, f: FormData): Promise<FormState> =>
+  attempt(f, "Review date changed.", (t) =>
+    services().admin.extendPause(t, text(f, "pauseId"), text(f, "reason"), reviewDate(f)),
+  );
+export const requestResume = async (_: FormState, f: FormData): Promise<FormState> =>
+  ask(f, text(f, "everything") === "yes" ? "WITHDRAWALS_RESUME_ALL" : "WITHDRAWALS_RESUME", {
+    pauseId: text(f, "pauseId"),
+  });

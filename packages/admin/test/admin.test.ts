@@ -335,6 +335,28 @@ describe("unauthorized actions, for every role", () => {
     ],
     ["takeWithdrawal", ["WITHDRAWAL_APPROVER"], (t) => admin.takeWithdrawal(t, id)],
     ["WITHDRAWAL_POLICY", ["SUPER_ADMIN", "FINANCE"], (t) => admin.requestApproval(t, "WITHDRAWAL_POLICY", {}, REASON)],
+    [
+      "controls",
+      ["SUPER_ADMIN", "COMPLIANCE", "SUPPORT", "FINANCE", "AUDITOR", "WITHDRAWAL_APPROVER", "TREASURY"],
+      (t) => admin.controls(t),
+    ],
+    [
+      "pauseWithdrawals",
+      ["SUPER_ADMIN", "COMPLIANCE"],
+      (t) => admin.pauseWithdrawals(t, "USER", id, "LEGAL", REASON, REASON, days(1)),
+    ],
+    [
+      "pause everything",
+      ["SUPER_ADMIN"],
+      (t) => admin.pauseWithdrawals(t, "GLOBAL", "", "LEGAL", "short", "short", days(1)),
+    ],
+    ["extendPause", ["SUPER_ADMIN", "COMPLIANCE"], (t) => admin.extendPause(t, id, REASON, days(1))],
+    [
+      "WITHDRAWALS_RESUME",
+      ["SUPER_ADMIN", "COMPLIANCE"],
+      (t) => admin.requestApproval(t, "WITHDRAWALS_RESUME", {}, REASON),
+    ],
+    ["WITHDRAWALS_RESUME_ALL", ["SUPER_ADMIN"], (t) => admin.requestApproval(t, "WITHDRAWALS_RESUME_ALL", {}, REASON)],
     ["launch", ["SUPER_ADMIN"], (t) => admin.launch(t)],
     ["pauseDeposits", ["SUPER_ADMIN", "FINANCE"], (t) => admin.pauseDeposits(t, id, REASON)],
     ["deactivateAsset", ["SUPER_ADMIN", "FINANCE"], (t) => admin.deactivateAsset(t, id, REASON)],
@@ -387,6 +409,7 @@ describe("unauthorized actions, for every role", () => {
     ["LEDGER_REVERSAL", ["SUPER_ADMIN", "FINANCE"], (t) => admin.requestApproval(t, "LEDGER_REVERSAL", {}, REASON)],
   ];
   const READS = [
+    "controls",
     "withdrawals",
     "withdrawal",
     "takeWithdrawal",
@@ -489,7 +512,12 @@ describe("dual approval", () => {
     const { rows } = await owner.query("select body from email_outbox where recipient = $1", [email]);
     const token = /#token=([\w-]+)/.exec(rows[0].body)?.[1] ?? "";
     const p = await enroll(token, created?.id);
-    expect((await admin.me(p.token)).permissions).toEqual(["deposits.read", "users.read", "withdrawals.read"]);
+    expect((await admin.me(p.token)).permissions).toEqual([
+      "controls.read",
+      "deposits.read",
+      "users.read",
+      "withdrawals.read",
+    ]);
     await expect(admin.issueInvite(root1.token, p.id)).rejects.toThrow("NOT_FOUND");
   });
   it("executes once under parallel approvals", async () => {

@@ -25,7 +25,7 @@ export default async function Profile() {
           {facts.map(([k, v]) => (
             <div key={k}>
               <dt className="text-sm text-muted">{k}</dt>
-              <dd className="break-words">{v}</dd>
+              <dd className="wrap-anywhere">{v}</dd>
             </div>
           ))}
         </dl>

@@ -31,7 +31,7 @@ export default async function Admins() {
         const hidden = <input type="hidden" name="adminId" value={a.id} />;
         return (
           <article key={a.id} className="sheet grid max-w-3xl gap-2" data-testid={a.email}>
-            <h2 className="break-words">
+            <h2 className="wrap-anywhere">
               {a.email}
               {a.id === me.adminId ? " (you)" : ""}
             </h2>

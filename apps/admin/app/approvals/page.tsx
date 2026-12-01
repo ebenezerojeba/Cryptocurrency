@@ -29,6 +29,8 @@ const TITLES: Record<string, string> = {
   DEPOSIT_RELEASE: "Release a deposit under review",
   DEPOSIT_REJECT: "Reject a deposit",
   WITHDRAWAL_POLICY: "Change withdrawal limits",
+  WITHDRAWALS_RESUME: "Resume withdrawals",
+  WITHDRAWALS_RESUME_ALL: "Resume ALL withdrawals",
   LAUNCH_ITEM: "Record launch evidence",
   LEDGER_REVERSAL: "Reverse an orphaned deposit",
 };
@@ -93,9 +95,17 @@ export default async function Approvals() {
               {Object.entries(r.payload).map(([k, v]) => (
                 <div key={k}>
                   <dt className="inline text-muted">{words(k.replace(/([A-Z])/g, "_$1"))}: </dt>
-                  <dd className="inline break-words">{show(k, v, r.pair)}</dd>
+                  <dd className="inline wrap-anywhere">{show(k, v, r.pair)}</dd>
                 </div>
               ))}
+              {r.pause && (
+                <div>
+                  <dt className="inline text-muted">Ends the pause: </dt>
+                  <dd className="inline">
+                    {words(r.pause.scope)} {r.pause.target}. Paused because: {r.pause.reason}
+                  </dd>
+                </div>
+              )}
               {(r.pair || r.asset || r.network) && (
                 <div>
                   <dt className="inline text-muted">Concerns: </dt>
@@ -109,7 +119,7 @@ export default async function Approvals() {
               {r.subject && (
                 <div>
                   <dt className="inline text-muted">Concerns: </dt>
-                  <dd className="inline whitespace-pre-wrap break-words">{r.subject}</dd>
+                  <dd className="inline whitespace-pre-wrap wrap-anywhere">{r.subject}</dd>
                 </div>
               )}
             </dl>

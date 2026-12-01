@@ -159,7 +159,7 @@ export interface WithdrawalPair {
   available: string;
   fee: string;
   minimum: string;
-  reason: "ACCOUNT" | "TWO_FACTOR" | "ASSET" | "SECURITY_HOLD" | "IDENTITY" | null;
+  reason: "ACCOUNT" | "TWO_FACTOR" | "ASSET" | "SECURITY_HOLD" | "IDENTITY" | "PAUSED" | null;
 }
 /** Pairs the customer has something in, with why it cannot be withdrawn now, if so. */
 export async function withdrawalPairs(s: Session): Promise<WithdrawalPair[]> {
@@ -227,4 +227,14 @@ export async function withdrawals(s: Session): Promise<WithdrawalRow[]> {
     [s.userId],
   );
   return rows;
+}
+
+export interface WithdrawalNotice {
+  message: string;
+  review_at: Date;
+  subject: string;
+}
+export async function withdrawalNotices(s: Session): Promise<WithdrawalNotice[]> {
+  return (await services().pool.query("select message, review_at, subject from withdrawal_notices($1)", [s.userId]))
+    .rows;
 }

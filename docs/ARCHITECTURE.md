@@ -128,6 +128,8 @@ REQUESTED -> PENDING_REVIEW -> UNDER_REVIEW -> APPROVED -> PROCESSING -> BROADCA
 
 **Control scopes:** global, emergency, asset, network, asset-network, jurisdiction, customer, request. Any one that is off blocks execution.
 
+**Lock order, everywhere:** the withdrawal gate (7500), then rows, then the ledger (7001), then the audit chain (7002), always last. Breaking this order causes deadlocks.
+
 **Race-free enforcement.** Execution takes a *shared* PostgreSQL advisory lock and then reads all controls. Changing a control takes the same lock *exclusively*. Once a freeze commits, no later claim can succeed. The custody provider is called only after a claim commits, so the signer rechecks controls immediately before submission. The short window between that check and the provider accepting the transaction cannot be closed by our database; the provider's own pause is triggered too.
 
 **Reactivation** returns paused requests to review, rechecks user, restrictions, balance, risk and network, and asks for approval again if the approval predates the freeze.

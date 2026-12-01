@@ -1,6 +1,7 @@
 import { portfolioHistory, valuePortfolio } from "@platform/market";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
+import { WithdrawalNotices } from "@/components/notices";
 import { HoldingsTable, MovementsTable } from "@/components/tables";
 import { ValueChart } from "@/components/value-chart";
 import { holdings, identityStatus, movements } from "@/lib/data";
@@ -25,6 +26,7 @@ export default async function Overview() {
   return (
     <>
       <h1>{t("title")}</h1>
+      <WithdrawalNotices />
       {profile.withdrawals_held_until && (
         <p role="status" className="border-s-4 border-copper ps-3">
           {t("hold", { time: at(profile.withdrawals_held_until), reason: profile.hold_reason })}

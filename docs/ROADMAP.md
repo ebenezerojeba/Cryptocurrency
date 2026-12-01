@@ -14,8 +14,8 @@ A phase is complete only when its exit tests pass. Every phase also runs lint, t
 | 5 | Two independent observers, confirmations, reorganizations, screening, review, customer reports, reconciliation, deposit administration, one-command local run | Duplicate, wrong contract, wrong network, wrong amount, reorganization, lying observer, forged webhook | Done |
 | 6 | Plans, investing, maturity, strategies, statements, settlement, calculator | I6; concurrent investing; loss settlement; maturity across time zones | Next (needs D1) |
 | 7 | Saved addresses, withdrawal requests, fees, limits, risk alerts, screening, mandatory approval (one or two people), rejection, freezing, cancellation | I7, I10, I11; overdraw attempts; stale approval; rejection; races | Done (nothing can be sent until Phase 9) |
-| 8 | Withdrawal Control Center, all scopes, emergency mode, reactivation | I8 for each scope; freeze under load; dual restart | Next |
-| 9 | Signer service, provider sandbox integration, treasury transfers, monitoring | Unknown outcome is not resent; signer rejects altered payload; testnet end to end | |
+| 8 | Withdrawal Control Center: emergency, global, asset, network, pair, country and customer pauses; customer notices; two-person resume; overdue alerts | I8 for each scope; pause under load; deadlock freedom; dual restart | Done |
+| 9 | Signer service, provider sandbox integration, treasury transfers, monitoring | Unknown outcome is not resent; signer rejects altered payload; testnet end to end | Next |
 | 10a | Email and in-app notifications, preferences, security centre, security monitoring | Each listed event fires once | |
 | 10b | Financial reports, exports, receipts, statements (PDF and CSV) | Documents match the ledger | |
 | 10c | Support tickets, chat adapter, help centre, academy, announcements, content administration | Ticket access isolation; administrator actions logged | |
@@ -115,6 +115,14 @@ Nothing here is needed for Phase 2a except values generated locally. Each servic
 - A database owner can change the environment marker or bypass the gate. Restrict that login in production (Phase 12).
 - A deposit address stays assigned forever, but is hidden while deposits are paused or the customer is not eligible. Coins sent to it then are handled in Phase 5.
 - One malformed-signature guard (the recovery byte) could not be shown to matter on its own: the library rejects the same inputs.
+
+### Added in Phase 8
+
+- A pause cannot recall a transaction already sent to a blockchain. From Phase 9, the custody provider's own pause should be triggered too.
+- Pausing a country, an asset or a customer needs one person. Emergency and global pauses need a super administrator. Any pause can be extended again and again, each time by someone other than the person who started it, with an alert to all super administrators while it is overdue. Nothing ends a pause automatically.
+- If only one super administrator is reachable, an emergency or global pause cannot be lifted. Appoint at least three.
+- Customers with open requests are emailed. Everyone else affected sees the notice when signed in.
+- The database owner can still remove safeguards. Restrict that login in production (Phase 12).
 
 ### Added in Phase 7
 

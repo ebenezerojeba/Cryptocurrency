@@ -57,10 +57,18 @@ describe("configuration", () => {
   it("turns market data off and identity jobs on only when asked", () => {
     const names = (extra: object) =>
       jobsFor(pool, readWorkerConfig({ ...good, APP_ENV: "development", ...extra })).map((j) => j.name);
-    expect(names({})).toEqual(["mail", "prices", "exchange-rates", "portfolio-snapshots", "withdrawal-screening"]);
+    expect(names({})).toEqual([
+      "mail",
+      "prices",
+      "exchange-rates",
+      "portfolio-snapshots",
+      "overdue-reviews",
+      "withdrawal-screening",
+    ]);
     expect(names({ MARKET_DATA: "off", KYC_PROVIDER: "SANDBOX", KYC_WEBHOOK_SECRET: "s".repeat(32) })).toEqual([
       "mail",
       "portfolio-snapshots",
+      "overdue-reviews",
       "withdrawal-screening",
       "kyc-webhooks",
       "kyc-poll",

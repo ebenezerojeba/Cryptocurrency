@@ -76,7 +76,7 @@ export default async function Security() {
         <ul className="grid gap-3">
           {sessions.map((x) => (
             <li key={x.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
-              <span className="min-w-0 break-words">
+              <span className="min-w-0 wrap-anywhere">
                 {x.user_agent}
                 <br />
                 <span className="text-sm text-muted">
@@ -110,7 +110,7 @@ export default async function Security() {
         <ul className="grid gap-3">
           {devices.map((d) => (
             <li key={d.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
-              <span className="min-w-0 break-words">
+              <span className="min-w-0 wrap-anywhere">
                 {d.user_agent}
                 <br />
                 <span className="text-sm text-muted">

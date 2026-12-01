@@ -27,7 +27,7 @@ export default async function Audit() {
                 <td>{r.actor_email ?? r.actor_type.toLowerCase()}</td>
                 <td>{r.action}</td>
                 <td className="break-all">{r.target}</td>
-                <td className="min-w-64 break-words">{JSON.stringify(r.detail)}</td>
+                <td className="min-w-64 wrap-anywhere">{JSON.stringify(r.detail)}</td>
               </tr>
             ))}
           </tbody>

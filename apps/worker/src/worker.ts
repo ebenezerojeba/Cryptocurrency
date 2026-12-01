@@ -100,6 +100,14 @@ export function jobsFor(pool: pg.Pool, c: WorkerConfig): Job[] {
   }
   jobs.push({ name: "portfolio-snapshots", everyMs: 30 * MINUTE, run: () => snapshotPortfolios(pool) });
   jobs.push({
+    name: "overdue-reviews",
+    everyMs: 30 * MINUTE,
+    run: async () => {
+      const { rows } = await pool.query("select overdue_alerts() as n");
+      if (rows[0].n) throw new Error(`${rows[0].n} reviews are overdue`);
+    },
+  });
+  jobs.push({
     name: "withdrawal-screening",
     everyMs: 3_000,
     run: async () => {

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Refresh } from "@/components/deposit";
 import { ActionForm } from "@/components/forms";
+import { WithdrawalNotices } from "@/components/notices";
 import { Field } from "@/components/ui";
 import { ConfirmFields } from "@/components/withdrawal-form";
 import { addWithdrawalAddress, cancelRequest, removeWithdrawalAddress } from "@/lib/actions";
@@ -28,6 +29,7 @@ export default async function Withdrawals({ searchParams }: { searchParams: Prom
   return (
     <>
       <h1>{t("title")}</h1>
+      <WithdrawalNotices />
       {query.requested && (
         <p role="status" className="border-s-4 border-verdigris ps-3">
           {t("requested")}
