@@ -33,6 +33,7 @@ const TITLES: Record<string, string> = {
   WITHDRAWALS_RESUME_ALL: "Resume ALL withdrawals",
   EXECUTION_LIMIT: "Change the hourly sending limit",
   EXECUTION_NOT_SENT: "Record that a withdrawal was NOT sent",
+  ANNOUNCEMENT: "Publish an announcement",
   LAUNCH_ITEM: "Record launch evidence",
   LEDGER_REVERSAL: "Reverse an orphaned deposit",
 };

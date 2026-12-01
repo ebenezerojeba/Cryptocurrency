@@ -345,7 +345,7 @@ for (const [scope, target, unaffected, by] of scopes) {
         );
       }
       await expect(owner.query("delete from withdrawal_pauses where id = $1", [p])).rejects.toThrow(/permanent/);
-      await expect(owner.query("truncate withdrawal_pauses")).rejects.toThrow(/append-only/);
+      await expect(owner.query("truncate withdrawal_pauses cascade")).rejects.toThrow(/append-only/);
     });
     it("needs a reason, a message, a category, a review within 30 days, and cannot be doubled", async () => {
       for (const bad of [

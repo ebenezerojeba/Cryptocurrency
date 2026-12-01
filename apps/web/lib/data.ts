@@ -240,3 +240,53 @@ export async function withdrawalNotices(s: Session): Promise<WithdrawalNotice[]>
   return (await services().pool.query("select message, review_at, subject from withdrawal_notices($1)", [s.userId]))
     .rows;
 }
+
+export interface NotificationRow {
+  id: string;
+  category: "SECURITY" | "ACCOUNT" | "DEPOSIT" | "WITHDRAWAL" | "ANNOUNCEMENT" | "MAINTENANCE";
+  subject: string;
+  body: string;
+  at: Date;
+  unread: boolean;
+}
+export const NOTIFICATION_CATEGORIES = ["SECURITY", "ACCOUNT", "DEPOSIT", "WITHDRAWAL", "ANNOUNCEMENT", "MAINTENANCE"];
+const SHOWN =
+  "not exists (select 1 from announcements a where a.id = n.announcement_id and a.retracted_at is not null)";
+export async function notifications(
+  s: Session,
+  category: string | null,
+  before: string | null,
+  limit = 50,
+): Promise<NotificationRow[]> {
+  const { rows } = await services().pool.query(
+    `select n.id, n.category, n.subject, n.body, n.created_at as at, n.read_at is null as unread from user_notifications n
+     where n.user_id = $1 and ($2::text is null or n.category = $2) and ${SHOWN}
+       and ($3::uuid is null or (n.created_at, n.id) < (select b.created_at, b.id from user_notifications b where b.id = $3 and b.user_id = $1))
+     order by n.created_at desc, n.id desc limit $4`,
+    [s.userId, category, before, limit],
+  );
+  return rows;
+}
+export async function unreadCount(s: Session): Promise<number> {
+  const { rows } = await services().pool.query(
+    `select count(*)::int as c from user_notifications n where n.user_id = $1 and n.read_at is null and ${SHOWN}`,
+    [s.userId],
+  );
+  return rows[0].c;
+}
+export async function emailPreferences(
+  s: Session,
+): Promise<Record<"DEPOSIT" | "WITHDRAWAL" | "ANNOUNCEMENT", boolean>> {
+  const { rows } = await services().pool.query(
+    "select wants_email($1,'DEPOSIT') as deposit, wants_email($1,'WITHDRAWAL') as withdrawal, wants_email($1,'ANNOUNCEMENT') as announcement",
+    [s.userId],
+  );
+  return { DEPOSIT: rows[0].deposit, WITHDRAWAL: rows[0].withdrawal, ANNOUNCEMENT: rows[0].announcement };
+}
+export async function savedAddressCount(s: Session): Promise<number> {
+  const { rows } = await services().pool.query(
+    "select count(*)::int as c from withdrawal_addresses where user_id = $1 and removed_at is null",
+    [s.userId],
+  );
+  return rows[0].c;
+}

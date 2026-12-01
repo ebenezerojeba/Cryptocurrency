@@ -119,6 +119,8 @@ const APP_PAGES = [
   "/withdrawals",
   "/transactions",
   "/identity",
+  "/notifications",
+  "/notifications?category=SECURITY",
   "/profile",
   "/security",
   "/security/confirm",

@@ -507,6 +507,42 @@ describe("two-factor", () => {
     await auth.changePassword(t.sessionToken, NEW_PASSWORD);
     await expect(auth.completeTwoFactor({ challenge: c, code: t.code() }, req())).rejects.toThrow("INVALID_TOKEN");
   });
+  it("replacing recovery codes needs a fresh sign-in and a current code; the old ones stop working", async () => {
+    const t = await enable2fa();
+    await expect(auth.replaceRecoveryCodes(t.sessionToken, "000000")).rejects.toThrow("INVALID_CODE");
+    const { recoveryCodes } = await auth.replaceRecoveryCodes(t.sessionToken, t.code());
+    expect(new Set(recoveryCodes).size).toBe(10);
+    expect((await auth.getProfile(await auth.authenticate(t.sessionToken))).recovery_codes).toBe(10);
+    expect((await mails()).map((m) => m.subject)).toContain("Your recovery codes were replaced");
+    wait(31_000);
+    const old = t.recoveryCodes[0] ?? "";
+    await expect(auth.completeTwoFactor({ challenge: await challenge(), code: old }, req())).rejects.toThrow(
+      "INVALID_CODE",
+    );
+    const fresh = recoveryCodes[0] ?? "";
+    await auth.completeTwoFactor({ challenge: await challenge(), code: fresh }, req());
+    wait(11 * MIN);
+    await expect(auth.replaceRecoveryCodes(t.sessionToken, t.code())).rejects.toThrow("REAUTH_REQUIRED");
+  });
+  it("guessing a code to replace recovery codes is limited", async () => {
+    const t = await enable2fa();
+    for (let i = 0; i < 10; i++) await auth.replaceRecoveryCodes(t.sessionToken, "000000").catch(() => {});
+    await expect(auth.replaceRecoveryCodes(t.sessionToken, t.code())).rejects.toThrow("TOO_MANY_ATTEMPTS");
+  });
+  it("without two-factor there are no recovery codes to replace", async () => {
+    const s = await signIn();
+    await expect(auth.replaceRecoveryCodes(s.sessionToken, "000000")).rejects.toThrow("TWO_FACTOR_NOT_ENABLED");
+  });
+  it("removing a device tells its owner, once, and never anyone else", async () => {
+    const a = await signIn();
+    const s = await auth.authenticate(a.sessionToken);
+    const b = await auth.authenticate((await signIn({ userAgent: "Other" })).sessionToken);
+    await auth.removeDevice(s, randomUUID());
+    expect((await mails()).map((m) => m.subject)).not.toContain("A device was removed");
+    await auth.removeDevice(s, b.deviceId);
+    await auth.removeDevice(s, b.deviceId);
+    expect((await mails()).filter((m) => m.subject === "A device was removed")).toHaveLength(1);
+  });
   it("recovery codes work once, hold withdrawals, and alert the customer", async () => {
     const t = await enable2fa();
     const code = (t.recoveryCodes[0] ?? "").toLowerCase();

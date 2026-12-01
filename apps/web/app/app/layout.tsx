@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { AppNav } from "@/components/app-nav";
 import { ThemeSwitch, Wordmark } from "@/components/ui";
 import { logout } from "@/lib/actions";
+import { unreadCount } from "@/lib/data";
 import { requireSession } from "@/lib/session";
 
 const ITEMS = [
@@ -12,12 +13,13 @@ const ITEMS = [
   ["/app/withdrawals", "withdrawals"],
   ["/app/transactions", "transactions"],
   ["/app/identity", "identity"],
+  ["/app/notifications", "notifications"],
   ["/app/profile", "profile"],
   ["/app/security", "security"],
 ] as const;
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  await requireSession();
+  const unread = await unreadCount(await requireSession());
   const t = await getTranslations("nav");
   return (
     <div className="mx-auto max-w-7xl lg:grid lg:grid-cols-[14rem_1fr]">
@@ -26,7 +28,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       </a>
       <header className="flex flex-wrap items-center justify-between gap-x-4 px-5 py-4 lg:flex-col lg:items-stretch lg:justify-start lg:gap-6">
         <Wordmark />
-        <AppNav items={ITEMS.map(([href, key]) => ({ href, label: t(key) }))} label={t("main")} more={t("more")} />
+        <AppNav
+          items={ITEMS.map(([href, key]) => ({ href, label: t(key), count: key === "notifications" ? unread : 0 }))}
+          label={t("main")}
+          more={t("more")}
+          unread={t("unread", { count: unread })}
+        />
         <div className="hidden lg:grid lg:gap-2">
           <form action={logout}>
             <button type="submit" className="btn btn-quiet w-full">

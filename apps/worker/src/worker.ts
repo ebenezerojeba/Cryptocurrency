@@ -99,6 +99,11 @@ export function jobsFor(pool: pg.Pool, c: WorkerConfig): Job[] {
     );
   }
   jobs.push({ name: "portfolio-snapshots", everyMs: 30 * MINUTE, run: () => snapshotPortfolios(pool) });
+  jobs.push(
+    { name: "notifications", everyMs: 5_000, run: () => pool.query("select notifications_fanout()") },
+    { name: "security", everyMs: MINUTE, run: () => pool.query("select security_scan()") },
+    { name: "services", everyMs: MINUTE, run: () => pool.query("select services_check()") },
+  );
   jobs.push({
     name: "overdue-reviews",
     everyMs: 30 * MINUTE,

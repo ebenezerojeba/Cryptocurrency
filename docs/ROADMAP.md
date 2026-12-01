@@ -17,8 +17,8 @@ A phase is complete only when its exit tests pass. Every phase also runs lint, t
 | 8 | Withdrawal Control Center: emergency, global, asset, network, pair, country and customer pauses; customer notices; two-person resume; overdue alerts | I8 for each scope; pause under load; deadlock freedom; dual restart | Done |
 | 9 | Signer service, sending on the sandbox, confirmation by both observers, settlement and fees, unknown outcomes, hourly limits | Unknown outcome is not resent; signer rejects altered payload; simulated chain end to end | Done (sandbox only) |
 | 9b | Real custody provider and its testnet; treasury transfers (fees to the company vault, principal to strategies) | Testnet end to end; two people for every transfer | Blocked on D2 |
-| 10a | Email and in-app notifications, preferences, security centre, security monitoring | Each listed event fires once | Next |
-| 10b | Financial reports, exports, receipts, statements (PDF and CSV) | Documents match the ledger | |
+| 10a | Email and in-app notifications, preferences, announcements, security centre, security and service monitoring | Each listed event fires once | Done |
+| 10b | Financial reports, exports, receipts, statements (PDF and CSV) | Documents match the ledger | Next |
 | 10c | Support tickets, chat adapter, help centre, academy, announcements, content administration | Ticket access isolation; administrator actions logged | |
 | 10d | Referrals, loyalty, transparency centre | Self-referral blocked; rewards only from operating funds; no unevidenced claim can be published | |
 | 11 | Full regression, security review, load and failure tests, dependency audit | No open high-severity findings | |
@@ -92,7 +92,6 @@ Nothing here is needed for Phase 2a except values generated locally. Each servic
 - A failed administrator form keeps its text, but a form interrupted by the 2FA prompt must be filled in again.
 - Evidence for opening a country is checked when it is approved, not when it is requested.
 - Admin lists show the newest 50 to 200 records, without paging.
-- Worker alerts are visible on the overview page; email alerts for failing jobs come in Phase 10a.
 - Mail delivery is at-least-once: a crash between sending and recording can repeat a message.
 - A compromised admin service could create sessions for administrators. The database blocks its other shortcuts.
 - Account lockout lets an attacker who knows an email address lock its owner out for 15 minutes at a time.
@@ -103,7 +102,6 @@ Nothing here is needed for Phase 2a except values generated locally. Each servic
 - The 2FA and email links need JavaScript.
 - Customer sign-out, session and theme changes return to the security or current page without a confirmation message.
 - Price sources (CoinGecko, open.er-api.com) are wired but were tested only with simulated replies; check their commercial terms before launch.
-- Overdue restriction reviews are listed; automatic alerts come in Phase 10a.
 - Anchors are a local file until Phase 12 moves them to write-once storage.
 - KYC has only a labeled sandbox until a provider is chosen (D4).
 
@@ -116,6 +114,20 @@ Nothing here is needed for Phase 2a except values generated locally. Each servic
 - A database owner can change the environment marker or bypass the gate. Restrict that login in production (Phase 12).
 - A deposit address stays assigned forever, but is hidden while deposits are paused or the customer is not eligible. Coins sent to it then are handled in Phase 5.
 - One malformed-signature guard (the recovery byte) could not be shown to matter on its own: the library rejects the same inputs.
+
+### Added in Phase 10a
+
+- **Investment and maturity notifications do not exist yet**, because investments do not (Phase 6, blocked on D1).
+- If the worker or the mail server stops, nothing can be emailed, including the alert about it. An external service must watch the worker's health address (Phase 12). Until then, look at the overview page.
+- The verifier is watched through the blocks it reads. The signer is watched only through withdrawals that get stuck.
+- Monitoring sees sign-ins and refused administrator actions. It knows nothing about countries of IP addresses, proxies or known bad addresses: that needs a paid provider.
+- An alert is raised within about a minute. Unresolved alerts are updated, not repeated, so closing them matters.
+- Someone can trigger one "unusual sign-in attempts" email by guessing a customer's password. It is not repeated until a person closes the alert.
+- Emails already sent cannot be taken back. Taking back an announcement removes it from the site only, and stops emails not queued yet.
+- Announcements go to every verified customer, in English. Targeting and translation come with content administration (10c).
+- Pausing withdrawals emails open requests at once, and everyone else it covers within seconds, from the worker.
+- A customer who locks their own withdrawals cannot unlock them early, and neither can staff.
+- New emails to customers must be added to notification_topics. A test fails if one is missing.
 
 ### Added in Phase 9
 

@@ -15,7 +15,9 @@
     "main": "Main",
     "account": "Account",
     "skip": "Skip to content",
-    "more": "More"
+    "more": "More",
+    "notifications": "Notifications",
+    "unread": "{count, plural, one {# unread} other {# unread}}"
   },
   "theme": {
     "label": "Theme",
@@ -402,7 +404,30 @@
     "SUCCESS": "Signed in",
     "WRONG_PASSWORD": "Wrong password",
     "WRONG_CODE": "Wrong code",
-    "SUSPENDED": "Blocked: account restricted"
+    "SUSPENDED": "Blocked: account restricted",
+    "summary": "Account protection",
+    "codesLeft": "Recovery codes left",
+    "addresses": "Saved withdrawal addresses",
+    "addressesNote": "Withdrawals go only to saved addresses. A new one can be used after 24 hours.",
+    "addressesLink": "Manage addresses",
+    "withdrawalsState": "Withdrawals",
+    "lockedUntil": "Locked until {date}",
+    "notLocked": "Not locked",
+    "lockTitle": "Lock my withdrawals",
+    "lockNote": "Use this if you think someone else can reach your account. It takes effect at once and cannot be shortened. Withdrawals already sent cannot be recalled.",
+    "lockFor": "Lock for",
+    "lock24": "24 hours",
+    "lock72": "3 days",
+    "lock168": "7 days",
+    "lock": "Lock withdrawals",
+    "locked": "Your withdrawals are locked.",
+    "alerts": "Security alerts",
+    "noAlerts": "No security alerts.",
+    "allAlerts": "All security alerts",
+    "codesTitle": "Replace recovery codes",
+    "codesNote": "Your old codes stop working. Use this if you have few left or someone may have seen them.",
+    "codeNow": "Current 6-digit code",
+    "replaceCodes": "Make new codes"
   },
   "errors": {
     "INVALID_INPUT": "Check the form and try again.",
@@ -430,6 +455,32 @@
       "timeZone": "Choose a time zone.",
       "locale": "Choose a language.",
       "fiat": "Choose a currency."
+    }
+  },
+  "notifications": {
+    "title": "Notifications",
+    "filter": "Show",
+    "empty": "Nothing here yet.",
+    "new": "New",
+    "readAll": "Mark all as read ({count})",
+    "older": "Older notifications",
+    "email": "Email preferences",
+    "emailNote": "Everything appears here. Messages about security, your account, withdrawal decisions and important maintenance are always emailed.",
+    "save": "Save preferences",
+    "saved": "Your preferences are saved.",
+    "category": {
+      "ALL": "All",
+      "SECURITY": "Security",
+      "ACCOUNT": "Account",
+      "DEPOSIT": "Deposits",
+      "WITHDRAWAL": "Withdrawals",
+      "ANNOUNCEMENT": "Announcements",
+      "MAINTENANCE": "Maintenance"
+    },
+    "prefer": {
+      "DEPOSIT": "Email me when a deposit is detected or credited",
+      "WITHDRAWAL": "Email me about withdrawal review progress",
+      "ANNOUNCEMENT": "Email me platform announcements"
     }
   }
 }

@@ -61,7 +61,8 @@ export type ApprovalKind =
   | "WITHDRAWALS_RESUME"
   | "WITHDRAWALS_RESUME_ALL"
   | "EXECUTION_NOT_SENT"
-  | "EXECUTION_LIMIT";
+  | "EXECUTION_LIMIT"
+  | "ANNOUNCEMENT";
 
 const CODES =
   /^(UNAUTHENTICATED|FORBIDDEN|REAUTH_REQUIRED|INVALID_TOKEN|INVALID_INPUT|NOT_FOUND|NOT_PENDING|SELF_APPROVAL|REQUESTER_INELIGIBLE|APPROVAL_REQUIRED|STALE|KYC_INCOMPLETE|CONFLICTING_ROLES|LAST_SUPER_ADMINS|SANDBOX_ON_REAL_NETWORK|ALREADY_PAUSED|TOO_EARLY|SEEN_ON_CHAIN|OBSERVERS_BEHIND)\b/;
@@ -545,6 +546,26 @@ export function createAdmin({ pool, encryptionKey, origin, issuer, now = Date.no
     );
     return { counts, jobs, custody };
   }
+  async function security(token: string) {
+    const list = (text: string) => read(token, "security.read", text);
+    const columns = `s.*, u.email as user_email, a.email as admin_email, r.email as resolver
+      from security_alerts s left join users u on u.id = s.user_id left join admin_users a on a.id = s.admin_id
+      left join admin_users r on r.id = s.resolved_by`;
+    return {
+      open: await list(`select ${columns} where s.resolved_at is null order by s.last_at desc limit 200`),
+      past: await list(`select ${columns} where s.resolved_at is not null order by s.resolved_at desc limit 50`),
+      incidents: await list(
+        "select * from service_incidents where ended_at is null or started_at > now() - interval '7 days' order by ended_at is null desc, started_at desc limit 100",
+      ),
+    };
+  }
+  const announcements = (token: string) =>
+    read(
+      token,
+      "announcements.manage",
+      `select n.*, r.email as retracted_by_email from announcements n left join admin_users r on r.id = n.retracted_by
+       order by n.published_at desc limit 100`,
+    );
   const listAdmins = (token: string) =>
     read(
       token,
@@ -615,6 +636,10 @@ export function createAdmin({ pool, encryptionKey, origin, issuer, now = Date.no
     listLegal,
     overview,
     listAdmins,
+    security,
+    announcements,
+    resolveAlert: action<[alertId: string, note: string], void>("security_alert_resolve", 2),
+    retractAnnouncement: action<[id: string, reason: string], void>("announcement_retract", 2),
   };
 }
 

@@ -359,7 +359,7 @@ export const requestWithdrawalPolicy = async (_: FormState, f: FormData): Promis
 // ---------- withdrawal control center ----------
 
 export const pauseWithdrawals = async (_: FormState, f: FormData): Promise<FormState> =>
-  attempt(f, "Withdrawals are paused. Customers with open requests were emailed.", (t) =>
+  attempt(f, "Withdrawals are paused. Customers it affects are being told.", (t) =>
     services().admin.pauseWithdrawals(
       t,
       text(f, "scope"),
@@ -388,3 +388,14 @@ export const requestExecutionLimit = async (_: FormState, f: FormData): Promise<
 };
 export const requestNotSent = async (_: FormState, f: FormData): Promise<FormState> =>
   ask(f, "EXECUTION_NOT_SENT", { executionKey: text(f, "executionKey") });
+
+// ---------- security and announcements ----------
+
+export const resolveAlert = async (_: FormState, f: FormData): Promise<FormState> =>
+  attempt(f, "Alert closed.", (t) => services().admin.resolveAlert(t, text(f, "id"), text(f, "note")));
+export const requestAnnouncement = async (_: FormState, f: FormData): Promise<FormState> =>
+  ask(f, "ANNOUNCEMENT", { kind: text(f, "kind"), title: text(f, "title"), body: text(f, "body") });
+export const retractAnnouncement = async (_: FormState, f: FormData): Promise<FormState> =>
+  attempt(f, "Taken back. Customers no longer see it on the site.", (t) =>
+    services().admin.retractAnnouncement(t, text(f, "id"), text(f, "reason")),
+  );

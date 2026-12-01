@@ -359,6 +359,11 @@ describe("unauthorized actions, for every role", () => {
     ["WITHDRAWALS_RESUME_ALL", ["SUPER_ADMIN"], (t) => admin.requestApproval(t, "WITHDRAWALS_RESUME_ALL", {}, REASON)],
     ["EXECUTION_LIMIT", ["SUPER_ADMIN", "FINANCE"], (t) => admin.requestApproval(t, "EXECUTION_LIMIT", {}, REASON)],
     ["EXECUTION_NOT_SENT", ["TREASURY"], (t) => admin.requestApproval(t, "EXECUTION_NOT_SENT", {}, REASON)],
+    ["security", ["SUPER_ADMIN", "COMPLIANCE", "AUDITOR"], (t) => admin.security(t)],
+    ["resolveAlert", ["SUPER_ADMIN", "COMPLIANCE"], (t) => admin.resolveAlert(t, id, REASON)],
+    ["announcements", ["SUPER_ADMIN", "COMPLIANCE"], (t) => admin.announcements(t)],
+    ["retractAnnouncement", ["SUPER_ADMIN", "COMPLIANCE"], (t) => admin.retractAnnouncement(t, id, REASON)],
+    ["ANNOUNCEMENT", ["SUPER_ADMIN", "COMPLIANCE"], (t) => admin.requestApproval(t, "ANNOUNCEMENT", {}, REASON)],
     ["launch", ["SUPER_ADMIN"], (t) => admin.launch(t)],
     ["pauseDeposits", ["SUPER_ADMIN", "FINANCE"], (t) => admin.pauseDeposits(t, id, REASON)],
     ["deactivateAsset", ["SUPER_ADMIN", "FINANCE"], (t) => admin.deactivateAsset(t, id, REASON)],
@@ -411,6 +416,8 @@ describe("unauthorized actions, for every role", () => {
     ["LEDGER_REVERSAL", ["SUPER_ADMIN", "FINANCE"], (t) => admin.requestApproval(t, "LEDGER_REVERSAL", {}, REASON)],
   ];
   const READS = [
+    "security",
+    "announcements",
     "controls",
     "withdrawals",
     "withdrawal",

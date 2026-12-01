@@ -491,14 +491,20 @@ export function createAuth({ pool, encryptionKey, origin, issuer, now = () => ne
 
   async function removeDevice(s: Session, deviceId: string): Promise<void> {
     await tx(async (c) => {
-      await c.query("update devices set removed_at = $3, trusted = false where id = $1 and user_id = $2", [
-        deviceId,
-        s.userId,
-        now(),
-      ]);
+      const removed = await c.query(
+        "update devices set removed_at = $3, trusted = false where id = $1 and user_id = $2 and removed_at is null",
+        [deviceId, s.userId, now()],
+      );
+      if (!removed.rowCount) return;
       await c.query(
         "update user_sessions set revoked_at = $3 where device_id = $1 and user_id = $2 and revoked_at is null",
         [deviceId, s.userId, now()],
+      );
+      await mailUser(
+        c,
+        s.userId,
+        "A device was removed",
+        "A device was removed from your account and signed out. If this was not you, change your password now.",
       );
       await log(c, s.userId, "auth.device_removed", { deviceId });
     });
@@ -581,6 +587,36 @@ export function createAuth({ pool, encryptionKey, origin, issuer, now = () => ne
     return { secret, uri: totp(secret).toString() };
   }
 
+  async function newRecoveryCodes(c: pg.PoolClient, userId: string): Promise<string[]> {
+    const codes = Array.from({ length: 10 }, crypto.newRecoveryCode);
+    await c.query("delete from recovery_codes where user_id = $1", [userId]);
+    for (const rc of codes) {
+      await c.query("insert into recovery_codes(user_id, code_hash) values ($1,$2)", [
+        userId,
+        crypto.hashToken(crypto.normalizeRecoveryCode(rc)),
+      ]);
+    }
+    return codes;
+  }
+
+  /** The old codes stop working. Needs a current second factor, not only a recent sign-in. */
+  async function replaceRecoveryCodes(sessionToken: string, code: string): Promise<{ recoveryCodes: string[] }> {
+    const s = await requireFresh(sessionToken);
+    await limit(`2fa:${s.userId}`, 10, 15 * MINUTE);
+    return tx(async (c) => {
+      await secondFactor(c, s.userId, code);
+      const recoveryCodes = await newRecoveryCodes(c, s.userId);
+      await mailUser(
+        c,
+        s.userId,
+        "Your recovery codes were replaced",
+        "New recovery codes were made for your account and the old ones no longer work. If this was not you, change your password now.",
+      );
+      await log(c, s.userId, "auth.recovery_codes_replaced");
+      return { recoveryCodes };
+    });
+  }
+
   async function confirmTwoFactor(sessionToken: string, code: string): Promise<{ recoveryCodes: string[] }> {
     const s = await requireFresh(sessionToken);
     await limit(`2fa-setup:${s.userId}`, 10, 15 * MINUTE);
@@ -598,14 +634,7 @@ export function createAuth({ pool, encryptionKey, origin, issuer, now = () => ne
         now(),
         step,
       ]);
-      const recoveryCodes = Array.from({ length: 10 }, crypto.newRecoveryCode);
-      await c.query("delete from recovery_codes where user_id = $1", [s.userId]);
-      for (const rc of recoveryCodes) {
-        await c.query("insert into recovery_codes(user_id, code_hash) values ($1,$2)", [
-          s.userId,
-          crypto.hashToken(crypto.normalizeRecoveryCode(rc)),
-        ]);
-      }
+      const recoveryCodes = await newRecoveryCodes(c, s.userId);
       await bumpCredentials(c, s.userId, s.id);
       await log(c, s.userId, "auth.two_factor_enabled");
       await mailUser(
@@ -645,6 +674,7 @@ export function createAuth({ pool, encryptionKey, origin, issuer, now = () => ne
     const { rows } = await pool.query(
       `select u.email, p.first_name, p.last_name, p.date_of_birth::text, p.phone, p.country, p.time_zone, p.locale, p.fiat,
               k.totp_enabled_at is not null as two_factor,
+              (select count(*)::int from recovery_codes c where c.user_id = u.id and c.used_at is null) as recovery_codes,
               (select withdrawals_held_until from user_security_holds h where h.user_id = u.id and withdrawals_held_until > $2)
                 as withdrawals_held_until,
               (select reason from user_security_holds h where h.user_id = u.id and withdrawals_held_until > $2) as hold_reason
@@ -698,6 +728,7 @@ export function createAuth({ pool, encryptionKey, origin, issuer, now = () => ne
     resetPassword,
     beginTwoFactor,
     confirmTwoFactor,
+    replaceRecoveryCodes,
     disableTwoFactor,
     getProfile,
     updateProfile,

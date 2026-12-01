@@ -1,16 +1,20 @@
+import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
-import { ActionForm, TwoFactorSetup } from "@/components/forms";
+import { ActionForm, ReplaceCodes, TwoFactorSetup } from "@/components/forms";
 import { Field, Scroll } from "@/components/ui";
 import {
   beginTwoFactor,
   changePassword,
   confirmTwoFactor,
   disableTwoFactor,
+  lockWithdrawals,
   removeDevice,
+  replaceRecoveryCodes,
   revokeOtherSessions,
   revokeSession,
   trustDevice,
 } from "@/lib/actions";
+import { notifications, savedAddressCount } from "@/lib/data";
 import { dateTime } from "@/lib/format";
 import { services } from "@/lib/server";
 import { requireSession } from "@/lib/session";
@@ -20,19 +24,97 @@ export default async function Security() {
   const t = await getTranslations("security");
   const locale = await getLocale();
   const { auth } = services();
-  const [p, sessions, devices, history] = await Promise.all([
+  const [p, sessions, devices, history, alerts, addresses] = await Promise.all([
     auth.getProfile(s),
     auth.listSessions(s),
     auth.listDevices(s),
     auth.loginHistory(s),
+    notifications(s, "SECURITY", null, 5),
+    savedAddressCount(s),
   ]);
   const at = (d: Date) => dateTime(d, locale, p.time_zone);
   return (
     <>
       <h1>{t("title")}</h1>
       <section className="grid max-w-lg gap-3">
+        <h2>{t("summary")}</h2>
+        <dl data-testid="protection">
+          {[
+            [t("twoFactor"), p.two_factor ? t("on") : t("off")],
+            ...(p.two_factor ? [[t("codesLeft"), String(p.recovery_codes)]] : []),
+            [t("addresses"), String(addresses)],
+            [
+              t("withdrawalsState"),
+              p.withdrawals_held_until ? t("lockedUntil", { date: at(p.withdrawals_held_until) }) : t("notLocked"),
+            ],
+            [t("sessions"), String(sessions.length)],
+          ].map(([k, v]) => (
+            <div key={k} className="flex flex-wrap justify-between gap-x-4 border-b border-line py-2">
+              <dt>{k}</dt>
+              <dd className="font-semibold">{v}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="text-sm text-muted">
+          {t("addressesNote")}{" "}
+          <Link href="/app/withdrawals" className="link">
+            {t("addressesLink")}
+          </Link>
+        </p>
+      </section>
+      <section className="grid max-w-lg gap-3">
+        <h2>{t("lockTitle")}</h2>
+        <ActionForm action={lockWithdrawals} submit={t("lock")} quiet>
+          <p className="text-sm text-muted">{t("lockNote")}</p>
+          <div className="grid gap-1">
+            <label htmlFor="hours" className="font-medium">
+              {t("lockFor")}
+            </label>
+            <select id="hours" name="hours" className="field">
+              <option value="24">{t("lock24")}</option>
+              <option value="72">{t("lock72")}</option>
+              <option value="168">{t("lock168")}</option>
+            </select>
+          </div>
+        </ActionForm>
+      </section>
+      <section className="grid max-w-lg gap-3">
+        <h2>{t("alerts")}</h2>
+        {alerts.length === 0 && <p className="text-muted">{t("noAlerts")}</p>}
+        <ul className="grid gap-2">
+          {alerts.map((n) => (
+            <li key={n.id}>
+              {n.subject} <span className="text-sm text-muted">{at(n.at)}</span>
+            </li>
+          ))}
+        </ul>
+        <p>
+          <Link href="/app/notifications?category=SECURITY" className="link">
+            {t("allAlerts")}
+          </Link>
+        </p>
+      </section>
+      <section className="grid max-w-lg gap-3">
         <h2>{t("twoFactor")}</h2>
         <p data-testid="two-factor">{p.two_factor ? t("on") : t("off")}</p>
+        {p.two_factor && (
+          <details className="border-b border-line py-2">
+            <summary className="flex min-h-11 cursor-pointer items-center font-medium">{t("codesTitle")}</summary>
+            <div className="grid gap-3 py-2">
+              <p className="text-sm text-muted">{t("codesNote")}</p>
+              <ReplaceCodes
+                action={replaceRecoveryCodes}
+                t={{
+                  enterCode: t("codeNow"),
+                  replaceCodes: t("replaceCodes"),
+                  recoveryTitle: t("recoveryTitle"),
+                  recoveryBody: t("recoveryBody"),
+                  recoveryDone: t("recoveryDone"),
+                }}
+              />
+            </div>
+          </details>
+        )}
         {p.two_factor ? (
           <ActionForm action={disableTwoFactor} submit={t("turnOff")} quiet>
             <p className="text-sm text-muted">{t("offNote")}</p>

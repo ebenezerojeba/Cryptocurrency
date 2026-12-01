@@ -250,7 +250,7 @@ test("an asset, a network and one customer can be paused without stopping the re
   await expect(page.getByRole("link", { name: `Withdraw ${other.symbol}` })).toBeVisible();
   await admin.goto(`/users/${other.c.id}`);
   await pause(admin, "Pause this customer's withdrawals", "USER", "We are completing a check on your account.");
-  await expect(admin.getByText("Withdrawals are paused. Customers with open requests were emailed.")).toBeVisible();
+  await expect(admin.getByText("Withdrawals are paused. Customers it affects are being told.")).toBeVisible();
   await page.reload();
   await expect(page.getByTestId("notices")).toContainText("We are completing a check on your account.");
   await expect(page.getByRole("link", { name: `Withdraw ${other.symbol}` })).toHaveCount(0);

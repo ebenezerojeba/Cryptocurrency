@@ -2,6 +2,7 @@
 
 // Server actions accept only POST with a matching Origin header, which Next.js enforces (CSRF).
 import { AuthError, type SignedIn } from "@platform/auth";
+import { hashToken } from "@platform/auth/crypto";
 import type { FormState } from "@platform/ui/forms";
 import { beginWallet, completeWallet, removeWallet as removeConnection, WalletError } from "@platform/wallet";
 import { addAddress, cancelWithdrawal, removeAddress, requestWithdrawal, WithdrawalError } from "@platform/withdrawals";
@@ -323,4 +324,40 @@ export async function cancelRequest(_: FormState, form: FormData): Promise<FormS
     revalidatePath("/app/withdrawals");
     return { ok: (await getTranslations("withdrawals"))("cancelled") };
   });
+}
+
+// ---------- notifications and account protection ----------
+
+/** Runs one database action as the signed-in customer. The database decides what it may touch. */
+async function asCustomer(sql: string, ...params: unknown[]): Promise<void> {
+  try {
+    await services().pool.query(sql, [hashToken(await getCookie("session")), ...params]);
+  } catch (e) {
+    if (e instanceof Error && e.message.startsWith("UNAUTHENTICATED")) redirect("/login");
+    throw e;
+  }
+}
+export async function readAllNotifications(): Promise<void> {
+  await asCustomer("select notification_read($1, null)");
+  revalidatePath("/app", "layout"); // the menu shows the count
+  redirect("/app/notifications");
+}
+export async function savePreferences(_: FormState, form: FormData): Promise<FormState> {
+  for (const c of ["DEPOSIT", "WITHDRAWAL", "ANNOUNCEMENT"]) {
+    await asCustomer("select notification_preference($1, $2, $3)", c, form.get(c) === "on");
+  }
+  revalidatePath("/app/notifications");
+  return { ok: (await getTranslations("notifications"))("saved") };
+}
+export async function lockWithdrawals(_: FormState, form: FormData): Promise<FormState> {
+  const hours = Number(text(form, "hours"));
+  if (![24, 72, 168].includes(hours)) return { error: (await getTranslations("errors"))("INVALID_INPUT") };
+  await asCustomer("select withdrawals_lock_self($1, $2)", hours);
+  revalidatePath("/app/security");
+  return { ok: (await getTranslations("security"))("locked") };
+}
+export async function replaceRecoveryCodes(_: FormState, form: FormData): Promise<FormState> {
+  return attempt(async () =>
+    services().auth.replaceRecoveryCodes(await getCookie("session"), text(form, "code").trim()),
+  );
 }

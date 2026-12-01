@@ -7,7 +7,7 @@ export default async function Overview() {
   if (!me.permissions.includes("users.read")) {
     return (
       <AdminPage title="Overview">
-        <p>You are signed in. The tools for your role are not built yet.</p>
+        <p>You are signed in. Use the menu to open the pages for your role.</p>
       </AdminPage>
     );
   }
