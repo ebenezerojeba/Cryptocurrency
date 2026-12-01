@@ -92,6 +92,12 @@ export default async function Withdrawals({ searchParams }: { searchParams: Prom
                 <dt className="inline text-muted">{t("when")}: </dt>
                 <dd className="inline">{at(w.at)}</dd>
               </div>
+              {w.txid && (
+                <div>
+                  <dt className="inline text-muted">{t("transaction")}: </dt>
+                  <dd className="inline break-all">{w.txid}</dd>
+                </div>
+              )}
             </dl>
             {OPEN.includes(w.status) && (
               <ActionForm action={cancelRequest} submit={t("cancel")} quiet>
@@ -100,7 +106,9 @@ export default async function Withdrawals({ searchParams }: { searchParams: Prom
             )}
           </article>
         ))}
-        {rows.some((w) => [...OPEN, "APPROVED"].includes(w.status)) && <Refresh everyMs={10000} />}
+        {rows.some((w) => [...OPEN, "APPROVED", "PROCESSING", "BROADCAST"].includes(w.status)) && (
+          <Refresh everyMs={10000} />
+        )}
       </section>
       <section className="grid max-w-xl gap-3">
         <h2>{t("addresses")}</h2>

@@ -11,7 +11,7 @@ if (command === "serve") {
   const chain = new SimulatedChain(Number(process.env.SIM_CHAIN_ID ?? "1337"));
   // Kept between runs. Otherwise every restart would look like a huge reorganization.
   if (existsSync(file)) {
-    chain.blocks = JSON.parse(readFileSync(file, "utf8"), (k, v) => (k === "value" ? BigInt(v) : v));
+    chain.blocks = JSON.parse(readFileSync(file, "utf8"), (k, v) => (k === "value" || k === "fee" ? BigInt(v) : v));
   }
   mkdirSync(resolve(file, ".."), { recursive: true });
   await chain.listen(8545);

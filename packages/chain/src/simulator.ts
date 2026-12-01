@@ -7,6 +7,8 @@ interface Tx {
   value: bigint;
   contract: string | null;
   ok: boolean;
+  key?: string; // set on payments out of custody
+  fee?: bigint;
 }
 interface SimBlock {
   hash: string;
@@ -19,6 +21,8 @@ export class SimulatedChain {
   blocks: SimBlock[] = [];
   readonly chainId: number;
   #pending: Tx[] = [];
+  /** What sending costs, taken from custody. */
+  networkFee = 0n;
   constructor(chainId: number) {
     this.chainId = chainId;
     this.mine();
@@ -44,12 +48,36 @@ export class SimulatedChain {
   reorg(depth: number): Tx[] {
     return this.blocks.splice(-depth).flatMap((b) => b.txs);
   }
-  /** Held by an address or, with no address, received in total. Ignores failed transactions. */
+  /** What custody holds: everything received, less everything paid out and its fees. */
   received(contract: string | null): bigint {
-    return this.blocks
-      .flatMap((b) => b.txs)
-      .filter((t) => t.ok && t.contract === (contract?.toLowerCase() ?? null))
-      .reduce((a, t) => a + t.value, 0n);
+    const unit = contract?.toLowerCase() ?? null;
+    let total = 0n;
+    for (const t of this.blocks.flatMap((b) => b.txs)) {
+      if (t.ok && t.contract === unit) total += t.key ? -t.value : t.value;
+      if (t.key && unit === null && t.contract === null) total -= t.fee ?? 0n;
+    }
+    return total;
+  }
+  /** Pays out of custody, once per key. Refuses, without sending, when the fee would pass the limit. */
+  withdraw(key: string, to: string, amount: bigint, contract: string | null, maxNetworkFee: bigint): object {
+    if (this.withdrawal(key)) return this.withdrawal(key) as object;
+    const fee = contract === null ? this.networkFee : 0n;
+    if (fee > maxNetworkFee) return { state: "REJECTED", error: "network fee above the limit" };
+    this.#pending.push({
+      hash: randomBytes(32).toString("hex"),
+      to: to.toLowerCase(),
+      value: amount,
+      contract: contract?.toLowerCase() ?? null,
+      ok: true,
+      key,
+      fee,
+    });
+    return { state: "PENDING" };
+  }
+  withdrawal(key: string): object | null {
+    const mined = this.blocks.flatMap((b) => b.txs).find((t) => t.key === key);
+    if (mined) return { state: "BROADCAST", txid: mined.hash, networkFee: String(mined.fee ?? 0n) };
+    return this.#pending.some((t) => t.key === key) ? { state: "PENDING" } : null;
   }
 
   answer(method: string, params: unknown[]): unknown {
@@ -123,6 +151,13 @@ export class SimulatedChain {
         }
         if (req.url === "/simulate/balance")
           return end(200, { amount: this.received(body.contract ?? null).toString() });
+        if (req.url === "/simulate/withdraw") {
+          return end(
+            200,
+            this.withdraw(body.key, body.to, BigInt(body.amount), body.contract, BigInt(body.maxNetworkFee)),
+          );
+        }
+        if (req.url === "/simulate/withdrawal") return end(200, this.withdrawal(body.key) ?? {});
         if (req.url === "/simulate/mine") {
           this.mine(Math.min(Number(body.count ?? 1), 1000));
           return end(200, { height: this.blocks.length - 1 });

@@ -55,6 +55,7 @@ if (process.env.RPC_URL_SIMULATED) run("chain", ["scripts/sim.ts", "serve"]);
 run("worker", ["scripts/app.ts", "worker"]);
 if (Object.keys(process.env).some((k) => k.startsWith("VERIFIER_RPC_URL_")))
   run("verifier", ["scripts/app.ts", "verifier"]);
+if (process.env.CUSTODY_PROVIDER && process.env.CUSTODY_SANDBOX_NODE) run("signer", ["scripts/app.ts", "signer"]);
 run("web", ["scripts/app.ts", "web", "start"]);
 run("admin", ["scripts/app.ts", "admin", "start"]);
 console.log("\nCustomers:      http://localhost:3000\nAdministrators: http://127.0.0.1:3001\nStop with Ctrl+C\n");

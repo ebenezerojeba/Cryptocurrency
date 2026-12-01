@@ -8,6 +8,7 @@ import {
   extendWithdrawal,
   freezeWithdrawal,
   rejectWithdrawal,
+  requestNotSent,
   takeWithdrawal,
   unfreezeWithdrawal,
 } from "@/lib/actions";
@@ -154,6 +155,34 @@ export default async function Withdrawal({ params }: { params: Promise<{ id: str
             </Panel>
           </>
         )}
+      </section>
+      <section className="grid gap-3">
+        <h2>Sending</h2>
+        {d.executions.length === 0 && <p className="text-muted">Nothing has been sent.</p>}
+        {d.executions.map((e) => (
+          <article key={e.key} className="sheet grid max-w-3xl gap-2" data-testid="execution">
+            <h3 className="font-semibold">{words(e.status)}</h3>
+            <p>
+              Started {when(e.claimed_at)}, last change {when(e.updated_at)}. Provider: {e.provider ?? "not contacted"}
+              {e.provider_ref ? `, reference ${e.provider_ref}` : ""}.
+            </p>
+            {e.txid && <p className="wrap-anywhere">Transaction: {e.txid}</p>}
+            {e.last_error && <p>Last message: {e.last_error}</p>}
+            {me.permissions.includes("treasury.resolve") &&
+              ["SUBMITTING", "SUBMITTED", "BROADCAST"].includes(e.status) && (
+                <Panel title="Request to record that it was not sent">
+                  <p>
+                    Only after the custody provider confirmed this in writing, and 24 hours after the last change. A
+                    second treasury person must approve. The money then returns to the customer.
+                  </p>
+                  <ActionForm action={requestNotSent} submit="Request approval" quiet>
+                    <input type="hidden" name="executionKey" value={e.key} />
+                    <Area label="Evidence from the provider" name="reason" id={`ns-${e.key}`} />
+                  </ActionForm>
+                </Panel>
+              )}
+          </article>
+        ))}
       </section>
       <section className="grid gap-3">
         <h2>Decisions and events</h2>

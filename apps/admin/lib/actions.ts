@@ -30,6 +30,9 @@ const MESSAGES: Record<string, string> = {
   CONFLICTING_ROLES: "One person cannot hold these roles together.",
   SANDBOX_ON_REAL_NETWORK:
     "Sandbox custody can serve test networks only. Coins sent to it on a real network would be lost.",
+  OBSERVERS_BEHIND: "Both observers must have read up to the latest block. Check them, then try again.",
+  TOO_EARLY: "Wait 24 hours from its last change, and check with the custody provider first.",
+  SEEN_ON_CHAIN: "An observer saw this payment on the blockchain, so it was sent.",
   ALREADY_PAUSED: "This is already paused.",
   LAST_SUPER_ADMINS: "At least two super administrators must stay active.",
 };
@@ -375,3 +378,13 @@ export const requestResume = async (_: FormState, f: FormData): Promise<FormStat
   ask(f, text(f, "everything") === "yes" ? "WITHDRAWALS_RESUME_ALL" : "WITHDRAWALS_RESUME", {
     pauseId: text(f, "pauseId"),
   });
+
+export const requestExecutionLimit = async (_: FormState, f: FormData): Promise<FormState> => {
+  const decimals = Number(text(f, "decimals"));
+  const typed = text(f, "hourlyLimit");
+  const hourlyLimit = typed ? toUnits(typed, decimals) : "";
+  if (hourlyLimit === null) return { error: `The amount must be a plain number with at most ${decimals} decimals.` };
+  return ask(f, "EXECUTION_LIMIT", { pairId: text(f, "pairId"), version: Number(text(f, "version")), hourlyLimit });
+};
+export const requestNotSent = async (_: FormState, f: FormData): Promise<FormState> =>
+  ask(f, "EXECUTION_NOT_SENT", { executionKey: text(f, "executionKey") });

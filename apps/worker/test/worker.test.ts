@@ -63,12 +63,16 @@ describe("configuration", () => {
       "exchange-rates",
       "portfolio-snapshots",
       "overdue-reviews",
+      "withdrawal-completion",
+      "withdrawal-monitor",
       "withdrawal-screening",
     ]);
     expect(names({ MARKET_DATA: "off", KYC_PROVIDER: "SANDBOX", KYC_WEBHOOK_SECRET: "s".repeat(32) })).toEqual([
       "mail",
       "portfolio-snapshots",
       "overdue-reviews",
+      "withdrawal-completion",
+      "withdrawal-monitor",
       "withdrawal-screening",
       "kyc-webhooks",
       "kyc-poll",

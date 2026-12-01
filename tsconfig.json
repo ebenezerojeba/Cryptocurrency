@@ -22,7 +22,8 @@
     "vitest.config.ts",
     "packages/db/prisma.config.ts",
     "apps/worker",
-    "apps/verifier"
+    "apps/verifier",
+    "apps/signer"
   ],
   "exclude": ["packages/db/src/generated", "node_modules", "apps/web", "apps/admin", "packages/ui"]
 }

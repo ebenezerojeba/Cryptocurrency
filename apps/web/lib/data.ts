@@ -217,11 +217,13 @@ export interface WithdrawalRow {
     | "CANCELLED";
   customer_message: string | null;
   review_at: Date | null;
+  txid: string | null;
 }
 export async function withdrawals(s: Session): Promise<WithdrawalRow[]> {
   const { rows } = await services().pool.query(
     `select w.id, w.created_at as at, a.symbol, k.name as network, n.decimals, w.amount::text, w.fee::text, w.net::text, w.address,
-            w.status, w.customer_message, w.review_at
+            w.status, w.customer_message, w.review_at,
+            (select e.txid from withdrawal_executions e where e.withdrawal_id = w.id and e.txid is not null limit 1) as txid
      from withdrawals w join asset_networks n on n.id = w.asset_network_id join assets a on a.id = n.asset_id
      join networks k on k.id = n.network_id where w.user_id = $1 order by w.created_at desc limit 100`,
     [s.userId],

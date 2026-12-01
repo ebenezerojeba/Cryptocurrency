@@ -20,6 +20,7 @@
     "dev:web": "node scripts/app.ts web dev",
     "dev:admin": "node scripts/app.ts admin dev",
     "dev:worker": "node scripts/app.ts worker dev",
+    "dev:signer": "node scripts/app.ts signer dev",
     "dev:verifier": "node scripts/app.ts verifier dev",
     "dev:chain": "node scripts/sim.ts serve",
     "dev:send": "node scripts/sim.ts send",

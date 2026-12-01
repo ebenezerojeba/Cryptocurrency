@@ -134,3 +134,20 @@ export function sandboxScreener(appEnv: string | undefined): AddressScreener {
     screenAddress: async (t) => (t.address.toLowerCase().endsWith("dead") ? ["SANDBOX_FLAG"] : []),
   };
 }
+
+/** Settles every sent withdrawal that both observers have confirmed (cp_worker). */
+export async function completeWithdrawals(db: pg.Pool): Promise<{ failed: number }> {
+  const { rows } = await db.query(
+    "select withdrawal_id as id from withdrawal_executions where status = 'BROADCAST' order by claimed_at",
+  );
+  let failed = 0;
+  for (const r of rows) {
+    try {
+      await db.query("select withdrawal_complete($1)", [r.id]);
+    } catch (e) {
+      failed++;
+      console.error(`withdrawal ${r.id}: ${e instanceof Error ? e.message : "failed"}`);
+    }
+  }
+  return { failed };
+}

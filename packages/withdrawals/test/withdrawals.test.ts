@@ -719,7 +719,7 @@ describe("mandatory approval", () => {
       /lacks its approvals/,
     );
   });
-  it("nothing can be sent yet: no path leads past approved", async () => {
+  it("no status past approved can be written without an execution", async () => {
     const id = await reviewing();
     await approve(id);
     for (const s of [
@@ -733,7 +733,7 @@ describe("mandatory approval", () => {
       "UNDER_REVIEW",
     ]) {
       await expect(owner.query("update withdrawals set status = $2 where id = $1", [id, s]), s).rejects.toThrow(
-        /cannot move/,
+        /cannot move|not backed by its execution/,
       );
     }
   });

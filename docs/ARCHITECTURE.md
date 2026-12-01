@@ -130,6 +130,8 @@ REQUESTED -> PENDING_REVIEW -> UNDER_REVIEW -> APPROVED -> PROCESSING -> BROADCA
 
 **Lock order, everywhere:** the withdrawal gate (7500), then rows, then the ledger (7001), then the audit chain (7002), always last. Breaking this order causes deadlocks.
 
+**Sending.** Only apps/signer can ask for coins to be sent. Its database login reads no table and has six functions: take one approved withdrawal, record the decision to send, refuse, report, list what is unresolved, and give up what was never submitted. The decision to send is stored before the provider is contacted, so a crash at any point can never send twice. Completion comes only from the worker and the verifier agreeing on the exact transaction, address, amount and asset; a provider's word is never enough to spend a customer's hold.
+
 **Race-free enforcement.** Execution takes a *shared* PostgreSQL advisory lock and then reads all controls. Changing a control takes the same lock *exclusively*. Once a freeze commits, no later claim can succeed. The custody provider is called only after a claim commits, so the signer rechecks controls immediately before submission. The short window between that check and the provider accepting the transaction cannot be closed by our database; the provider's own pause is triggered too.
 
 **Reactivation** returns paused requests to review, rechecks user, restrictions, balance, risk and network, and asks for approval again if the approval predates the freeze.

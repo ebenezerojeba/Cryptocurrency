@@ -214,7 +214,7 @@ test("emergency stop: immediate, visible to customers, and lifted only by two pe
   await expect(root.getByTestId("approval").first().getByRole("button", { name: "Approve" })).toHaveCount(0);
   const root2 = await adminPage(browser, "SUPER_ADMIN");
   await root2.goto("/approvals");
-  const card = root2.getByTestId("approval").first();
+  const card = root2.getByTestId("approval").filter({ hasText: "Resume ALL withdrawals" }).first();
   await expect(card).toContainText("Resume ALL withdrawals");
   await expect(card).toContainText("Paused because: Internal reason, not for customers");
   await card.getByRole("button", { name: "Approve" }).click();

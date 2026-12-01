@@ -27,6 +27,14 @@ const ALLOWED: Record<string, string[]> = {
     "AML_API_KEY",
   ],
   verifier: ["APP_ENV", "DATABASE_URL_VERIFIER"],
+  signer: [
+    "APP_ENV",
+    "DATABASE_URL_SIGNER",
+    "CUSTODY_PROVIDER",
+    "CUSTODY_SANDBOX_NODE",
+    "CUSTODY_SIGN_API_KEY",
+    "CUSTODY_SIGN_SECRET_REF",
+  ],
 };
 const ALL_SECRETS =
   /^(DATABASE_URL|FIELD_ENCRYPTION|AUTH_|SMTP_|KYC_|AML_|PRICE_|FX_|RPC_|VERIFIER_RPC_|CUSTODY_|ANCHOR_|MAIL_FROM|.*_ORIGIN$)/;
@@ -37,7 +45,7 @@ const PORTS: Record<string, string> = { web: "3000", admin: "3001" };
 const [app = "", command = "dev", port] = process.argv.slice(2);
 const allowed = ALLOWED[app];
 if (!allowed || !["dev", "build", "start"].includes(command)) {
-  console.error("Usage: node scripts/app.ts web|admin|worker|verifier dev|build|start [port]");
+  console.error("Usage: node scripts/app.ts web|admin|worker|verifier|signer dev|build|start [port]");
   process.exit(1);
 }
 const real = realpathSync.native(resolve(import.meta.dirname, ".."));
@@ -48,7 +56,7 @@ const env = Object.fromEntries(
 ) as NodeJS.ProcessEnv;
 env.NEXT_TELEMETRY_DISABLED = "1";
 
-const background = app === "worker" || app === "verifier";
+const background = ["worker", "verifier", "signer"].includes(app);
 const args = background
   ? [join(root, "apps", app, "src/main.ts")]
   : [join(root, "node_modules/next/dist/bin/next"), command];

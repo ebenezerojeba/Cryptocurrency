@@ -20,7 +20,7 @@ const pools = Object.fromEntries(
     new pg.Pool({ connectionString: url, max: role === "web" ? 40 : 10 }),
   ]),
 ) as Record<keyof typeof urls, pg.Pool>;
-const { superuser, migrate, web, admin, worker, signer } = pools;
+const { superuser, migrate, web, admin, worker } = pools;
 
 let unit: string;
 let otherUnit: string;
@@ -175,7 +175,7 @@ describe("I1 and I3 balances and history", () => {
        and has_function_privilege(r.oid, p.oid, 'execute') group by 1 order by 1`,
     );
     expect(Object.fromEntries(r.rows.map((x) => [x.proname, x.roles.sort()]))).toEqual({
-      audit_append: ["cp_signer", "cp_web", "cp_worker"],
+      audit_append: ["cp_web", "cp_worker"],
       audit_verify: ["cp_admin", "cp_worker"],
       ledger_verify: ["cp_admin", "cp_worker"],
     });
@@ -439,9 +439,9 @@ describe("tamper evidence", () => {
   it("service roles cannot change the audit log, and records carry the true database role", async () => {
     await expect(admin.query("delete from audit_logs")).rejects.toThrow(/permission denied/);
     await expect(migrate.query("delete from audit_logs")).rejects.toThrow(/append-only/);
-    const seq = await audit(signer, { actor: { type: "SYSTEM" }, action: "test.role" });
+    const seq = await audit(worker, { actor: { type: "SYSTEM" }, action: "test.role" });
     const r = await admin.query("select db_role from audit_logs where seq = $1", [seq]);
-    expect(r.rows[0].db_role).toBe("cp_signer");
+    expect(r.rows[0].db_role).toBe("cp_worker");
   });
   it("keeps one unbroken audit chain under concurrency", async () => {
     await Promise.all(

@@ -13,10 +13,11 @@ A phase is complete only when its exit tests pass. Every phase also runs lint, t
 | 4 | Approval-gated assets, networks, pairs and vaults; custody adapter and sandbox; deposit addresses and QR; country deposit rules; launch gate; external wallet proof | Unsupported network rejected; address uniqueness and checksums; signature replay rejected; sandbox barred from real networks | Done |
 | 5 | Two independent observers, confirmations, reorganizations, screening, review, customer reports, reconciliation, deposit administration, one-command local run | Duplicate, wrong contract, wrong network, wrong amount, reorganization, lying observer, forged webhook | Done |
 | 6 | Plans, investing, maturity, strategies, statements, settlement, calculator | I6; concurrent investing; loss settlement; maturity across time zones | Next (needs D1) |
-| 7 | Saved addresses, withdrawal requests, fees, limits, risk alerts, screening, mandatory approval (one or two people), rejection, freezing, cancellation | I7, I10, I11; overdraw attempts; stale approval; rejection; races | Done (nothing can be sent until Phase 9) |
+| 7 | Saved addresses, withdrawal requests, fees, limits, risk alerts, screening, mandatory approval (one or two people), rejection, freezing, cancellation | I7, I10, I11; overdraw attempts; stale approval; rejection; races | Done |
 | 8 | Withdrawal Control Center: emergency, global, asset, network, pair, country and customer pauses; customer notices; two-person resume; overdue alerts | I8 for each scope; pause under load; deadlock freedom; dual restart | Done |
-| 9 | Signer service, provider sandbox integration, treasury transfers, monitoring | Unknown outcome is not resent; signer rejects altered payload; testnet end to end | Next |
-| 10a | Email and in-app notifications, preferences, security centre, security monitoring | Each listed event fires once | |
+| 9 | Signer service, sending on the sandbox, confirmation by both observers, settlement and fees, unknown outcomes, hourly limits | Unknown outcome is not resent; signer rejects altered payload; simulated chain end to end | Done (sandbox only) |
+| 9b | Real custody provider and its testnet; treasury transfers (fees to the company vault, principal to strategies) | Testnet end to end; two people for every transfer | Blocked on D2 |
+| 10a | Email and in-app notifications, preferences, security centre, security monitoring | Each listed event fires once | Next |
 | 10b | Financial reports, exports, receipts, statements (PDF and CSV) | Documents match the ledger | |
 | 10c | Support tickets, chat adapter, help centre, academy, announcements, content administration | Ticket access isolation; administrator actions logged | |
 | 10d | Referrals, loyalty, transparency centre | Self-referral blocked; rewards only from operating funds; no unevidenced claim can be published | |
@@ -116,6 +117,18 @@ Nothing here is needed for Phase 2a except values generated locally. Each servic
 - A deposit address stays assigned forever, but is hidden while deposits are paused or the customer is not eligible. Coins sent to it then are handled in Phase 5.
 - One malformed-signature guard (the recovery byte) could not be shown to matter on its own: the library rejects the same inputs.
 
+### Added in Phase 9
+
+- **Sending works on the simulated chain only.** No custody provider is connected (D2), and production refuses sandbox vaults, test networks, and anything before the launch gate is complete.
+- A pair with no hourly limit sends nothing. Two finance or super administrators set it on the Assets page.
+- What a real provider must support, before it is connected: idempotency by our key; one transaction per withdrawal (no batching); a network fee limit; its own address and amount policy; instructions that expire within minutes. The last one covers a signer that is suspended between recording and contacting the provider.
+- A withdrawal whose outcome is unknown is never sent again. Its status is asked for until it is known. Two treasury people may record "not sent" after 24 hours, and only while both observers are up to date and neither saw the payment. They should do this only with the provider's written confirmation.
+- If a provider replaces a transaction (a higher fee, a new transaction id), the withdrawal stays "sent" and raises an alarm. Accepting the replacement is not built yet (9b).
+- A network fee above the limit is not booked. It raises an alarm and shows as a shortfall until accounted for.
+- After completion a withdrawal is final. Set required confirmations high enough that a later reorganization is not realistic.
+- Collected fees stay in the customer vault, as company revenue in the books, until treasury transfers (9b).
+- The signer re-computes the approved terms itself, but reads the approvals from the database. Someone in full control of the database and of its functions could still present forged approvals. The provider's own approval policy must be the independent barrier. Configure it in D2.
+
 ### Added in Phase 8
 
 - A pause cannot recall a transaction already sent to a blockchain. From Phase 9, the custody provider's own pause should be triggered too.
@@ -126,7 +139,6 @@ Nothing here is needed for Phase 2a except values generated locally. Each servic
 
 ### Added in Phase 7
 
-- Approved withdrawals wait: the database has no path from approved to sent until Phase 9.
 - A compromised customer service could create sessions and so act for customers. It still cannot skip the 24-hour address wait, the approvals, or the fee and balance rules.
 - The daily limit is per asset and network, not a total value across assets.
 - Destination screening uses a sandbox until a provider is chosen (D4). Without one, requests wait.

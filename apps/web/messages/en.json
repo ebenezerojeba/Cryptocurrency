@@ -236,7 +236,7 @@
   },
   "withdrawals": {
     "title": "Withdrawals",
-    "intro": "Every withdrawal is reviewed by a person before it is sent. The amount is reserved for you meanwhile, and returned in full if it is not approved. Fees come out of the amount: we never ask you to pay anything in order to withdraw. Sending is not switched on yet, so approved withdrawals wait.",
+    "intro": "Every withdrawal is reviewed by a person before it is sent. The amount is reserved for you meanwhile, and returned in full if it is not approved. Fees come out of the amount: we never ask you to pay anything in order to withdraw.",
     "new": "New withdrawal",
     "nothing": "You have nothing available to withdraw.",
     "available": "{amount} available.",
@@ -322,7 +322,8 @@
       "BLOCKED_SECURITY_HOLD": "Withdrawals are paused for 24 hours after a security change.",
       "BLOCKED_IDENTITY": "Your identity must be verified to withdraw.",
       "BLOCKED_PAUSED": "Withdrawals are paused at the moment. Your balance is safe."
-    }
+    },
+    "transaction": "Transaction"
   },
   "transactions": {
     "title": "Transactions",

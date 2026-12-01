@@ -6,6 +6,7 @@ import {
   pauseDeposits,
   requestAsset,
   requestAssetChange,
+  requestExecutionLimit,
   requestNetwork,
   requestNetworkChange,
   requestPair,
@@ -121,6 +122,28 @@ export default async function Assets() {
                   />
                 )}
                 <Area label="Reason" name="reason" id={`r-${p.id}`} />
+              </ActionForm>
+            </Panel>
+            <Panel title="Request the hourly sending limit">
+              <p>
+                The most that can be sent in an hour:{" "}
+                {p.hourly_limit === null
+                  ? "not set, so nothing is sent"
+                  : `${units(p.hourly_limit, p.decimals)} ${p.symbol}`}
+                .
+              </p>
+              <ActionForm action={requestExecutionLimit} submit="Request approval">
+                <input type="hidden" name="pairId" value={p.id} />
+                <input type="hidden" name="version" value={p.version} />
+                <input type="hidden" name="decimals" value={p.decimals} />
+                <Field
+                  label="Hourly limit"
+                  hint="Leave empty to stop all sending."
+                  name="hourlyLimit"
+                  id={`hl-${p.id}`}
+                  defaultValue={p.hourly_limit === null ? "" : units(p.hourly_limit, p.decimals).replaceAll(",", "")}
+                />
+                <Area label="Reason" name="reason" id={`el-${p.id}`} />
               </ActionForm>
             </Panel>
             <Panel title="Request withdrawal limits">

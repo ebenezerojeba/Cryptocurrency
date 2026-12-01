@@ -50,7 +50,7 @@ export async function scanNetwork(
     const height = at ? Number(at.height) + 1 : (first ?? 0);
     if (height > tip) break;
     // Read after the previous block is stored, so an address issued meanwhile is already watched.
-    const { rows } = await db.query("select address_key from address_owners where network_id = $1", [network.id]);
+    const { rows } = await db.query("select chain_watched as address_key from chain_watched($1)", [network.id]);
     const b = await reader.block(height, new Set(rows.map((r) => r.address_key)));
     if (at && b.parent !== at.hash) break; // reorganized while reading; the next pass undoes it
     await db.query("select chain_observe($1,$2,$3,$4,$5,$6,$7)", [

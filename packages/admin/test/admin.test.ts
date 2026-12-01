@@ -325,12 +325,12 @@ describe("unauthorized actions, for every role", () => {
     ["DEPOSIT_REJECT", ["COMPLIANCE"], (t) => admin.requestApproval(t, "DEPOSIT_REJECT", {}, REASON)],
     [
       "withdrawals",
-      ["SUPER_ADMIN", "COMPLIANCE", "SUPPORT", "FINANCE", "AUDITOR", "WITHDRAWAL_APPROVER"],
+      ["SUPER_ADMIN", "COMPLIANCE", "SUPPORT", "FINANCE", "AUDITOR", "WITHDRAWAL_APPROVER", "TREASURY"],
       (t) => admin.withdrawals(t),
     ],
     [
       "withdrawal",
-      ["SUPER_ADMIN", "COMPLIANCE", "SUPPORT", "FINANCE", "AUDITOR", "WITHDRAWAL_APPROVER"],
+      ["SUPER_ADMIN", "COMPLIANCE", "SUPPORT", "FINANCE", "AUDITOR", "WITHDRAWAL_APPROVER", "TREASURY"],
       (t) => admin.withdrawal(t, id),
     ],
     ["takeWithdrawal", ["WITHDRAWAL_APPROVER"], (t) => admin.takeWithdrawal(t, id)],
@@ -357,6 +357,8 @@ describe("unauthorized actions, for every role", () => {
       (t) => admin.requestApproval(t, "WITHDRAWALS_RESUME", {}, REASON),
     ],
     ["WITHDRAWALS_RESUME_ALL", ["SUPER_ADMIN"], (t) => admin.requestApproval(t, "WITHDRAWALS_RESUME_ALL", {}, REASON)],
+    ["EXECUTION_LIMIT", ["SUPER_ADMIN", "FINANCE"], (t) => admin.requestApproval(t, "EXECUTION_LIMIT", {}, REASON)],
+    ["EXECUTION_NOT_SENT", ["TREASURY"], (t) => admin.requestApproval(t, "EXECUTION_NOT_SENT", {}, REASON)],
     ["launch", ["SUPER_ADMIN"], (t) => admin.launch(t)],
     ["pauseDeposits", ["SUPER_ADMIN", "FINANCE"], (t) => admin.pauseDeposits(t, id, REASON)],
     ["deactivateAsset", ["SUPER_ADMIN", "FINANCE"], (t) => admin.deactivateAsset(t, id, REASON)],
@@ -385,7 +387,7 @@ describe("unauthorized actions, for every role", () => {
     ]),
     ["listAdmins", ["SUPER_ADMIN"], (t) => admin.listAdmins(t)],
     ["auditLog", ["SUPER_ADMIN", "AUDITOR"], (t) => admin.auditLog(t)],
-    ["listApprovals", ["SUPER_ADMIN", "COMPLIANCE", "FINANCE", "AUDITOR"], (t) => admin.listApprovals(t)],
+    ["listApprovals", ["SUPER_ADMIN", "COMPLIANCE", "FINANCE", "AUDITOR", "TREASURY"], (t) => admin.listApprovals(t)],
     ["kycQueue", ["COMPLIANCE"], (t) => admin.kycQueue(t)],
     ["approveKyc", ["COMPLIANCE"], (t) => admin.approveKyc(t, id, 1)],
     ["rejectKyc", ["COMPLIANCE"], (t) => admin.rejectKyc(t, id, 1, REASON, REASON)],
@@ -460,6 +462,7 @@ describe("unauthorized actions, for every role", () => {
     await age(c, "reauth_at", "6 minutes");
     for (const [name, allowed, run] of operations) {
       expect(await outcome(run("not a token")), name).toBe("UNAUTHENTICATED");
+      if (name === "EXECUTION_NOT_SENT") continue; // treasury only; covered in packages/signing
       const token = allowed.includes("COMPLIANCE") ? c.token : p.token;
       if (!READS.includes(name)) expect(await outcome(run(token)), name).toBe("REAUTH_REQUIRED");
     }

@@ -25,7 +25,10 @@ export type AdminErrorCode =
   | "LAST_SUPER_ADMINS"
   | "SANDBOX_ON_REAL_NETWORK"
   | "BLOCKED"
-  | "ALREADY_PAUSED";
+  | "ALREADY_PAUSED"
+  | "TOO_EARLY"
+  | "SEEN_ON_CHAIN"
+  | "OBSERVERS_BEHIND";
 
 export class AdminError extends Error {
   readonly code: AdminErrorCode;
@@ -56,10 +59,12 @@ export type ApprovalKind =
   | "DEPOSIT_REJECT"
   | "WITHDRAWAL_POLICY"
   | "WITHDRAWALS_RESUME"
-  | "WITHDRAWALS_RESUME_ALL";
+  | "WITHDRAWALS_RESUME_ALL"
+  | "EXECUTION_NOT_SENT"
+  | "EXECUTION_LIMIT";
 
 const CODES =
-  /^(UNAUTHENTICATED|FORBIDDEN|REAUTH_REQUIRED|INVALID_TOKEN|INVALID_INPUT|NOT_FOUND|NOT_PENDING|SELF_APPROVAL|REQUESTER_INELIGIBLE|APPROVAL_REQUIRED|STALE|KYC_INCOMPLETE|CONFLICTING_ROLES|LAST_SUPER_ADMINS|SANDBOX_ON_REAL_NETWORK|ALREADY_PAUSED)\b/;
+  /^(UNAUTHENTICATED|FORBIDDEN|REAUTH_REQUIRED|INVALID_TOKEN|INVALID_INPUT|NOT_FOUND|NOT_PENDING|SELF_APPROVAL|REQUESTER_INELIGIBLE|APPROVAL_REQUIRED|STALE|KYC_INCOMPLETE|CONFLICTING_ROLES|LAST_SUPER_ADMINS|SANDBOX_ON_REAL_NETWORK|ALREADY_PAUSED|TOO_EARLY|SEEN_ON_CHAIN|OBSERVERS_BEHIND)\b/;
 
 function translate(e: unknown): unknown {
   const { message = "", code = "", constraint = "" } = e as { message?: string; code?: string; constraint?: string };
@@ -348,7 +353,10 @@ export function createAdmin({ pool, encryptionKey, origin, issuer, now = Date.no
                  from withdrawal_pauses p where p.id::text = r.payload->>'pauseId') as pause,
               (select symbol from assets s where s.id::text = r.payload->>'assetId') as asset,
               (select name || case when is_test then ' (test)' else '' end from networks w where w.id::text = r.payload->>'networkId') as network,
-              coalesce((select u.email || ', ' || (d.amount / power(10::numeric, n.decimals))::numeric(60, 18)::text || ' ' || s.symbol || ' on ' || w.name
+              coalesce((select u.email || ', ' || (w.net / power(10::numeric, n.decimals))::numeric(60, 18)::text || ' ' || s.symbol || ' to ' || w.address || ', execution ' || x.status
+                          from withdrawal_executions x join withdrawals w on w.id = x.withdrawal_id join users u on u.id = w.user_id
+                          join asset_networks n on n.id = w.asset_network_id join assets s on s.id = n.asset_id where x.key::text = r.payload->>'executionKey'),
+                       (select u.email || ', ' || (d.amount / power(10::numeric, n.decimals))::numeric(60, 18)::text || ' ' || s.symbol || ' on ' || w.name
                           from deposits d join users u on u.id = d.user_id join asset_networks n on n.id = d.asset_network_id
                           join assets s on s.id = n.asset_id join networks w on w.id = d.network_id where d.id::text = r.payload->>'depositId'),
                        (select email from admin_users x where x.id::text = r.payload->>'adminId'),
@@ -387,7 +395,7 @@ export function createAdmin({ pool, encryptionKey, origin, issuer, now = Date.no
       vaults: await list("select * from custody_vaults order by label"),
       pairs: await list(
         `select n.id, n.asset_id, n.network_id, n.contract_address, n.decimals, n.required_confirmations, n.min_deposit::text,
-                n.min_withdrawal::text, n.withdrawal_fee::text, n.high_value::text, n.daily_limit::text, n.deposits_enabled, n.withdrawals_enabled, n.vault_id, n.version,
+                n.min_withdrawal::text, n.withdrawal_fee::text, n.high_value::text, n.daily_limit::text, n.hourly_limit::text, n.deposits_enabled, n.withdrawals_enabled, n.vault_id, n.version,
                 s.symbol, s.active and w.active as live, w.name as network, w.is_test, v.provider,
                 (select count(*)::int from deposit_address_requests q where q.asset_network_id = n.id and q.status = 'PENDING') as waiting,
                 (select max(q.last_error) from deposit_address_requests q where q.asset_network_id = n.id and q.status = 'PENDING') as last_error
@@ -456,6 +464,10 @@ export function createAdmin({ pool, encryptionKey, origin, issuer, now = Date.no
     const q = async (text: string, p: unknown[]) => (await pool.query(text, p)).rows;
     return {
       withdrawal: w,
+      executions: await q(
+        "select key, status, provider, provider_ref, txid, network_fee::text, last_error, claimed_at, updated_at from withdrawal_executions where withdrawal_id = $1 order by claimed_at",
+        [id],
+      ),
       votes: await q(
         "select v.admin_id, v.round, v.note, v.at, a.email from withdrawal_votes v join admin_users a on a.id = v.admin_id where withdrawal_id = $1 order by v.at",
         [id],

@@ -5,7 +5,7 @@ import { type AppEnv, checkEnvironment, need, readAppEnv } from "@platform/http"
 import { refreshFx, refreshPrices, snapshotPortfolios } from "@platform/market";
 import { captureToFolder, deliverPending, type Send, smtp } from "@platform/notifications";
 import { type CustodyProvider, issueAddresses, sandboxCustody } from "@platform/wallet";
-import { type AddressScreener, sandboxScreener, screenWithdrawals } from "@platform/withdrawals";
+import { type AddressScreener, completeWithdrawals, sandboxScreener, screenWithdrawals } from "@platform/withdrawals";
 import pg from "pg";
 
 const MINUTE = 60_000;
@@ -105,6 +105,22 @@ export function jobsFor(pool: pg.Pool, c: WorkerConfig): Job[] {
     run: async () => {
       const { rows } = await pool.query("select overdue_alerts() as n");
       if (rows[0].n) throw new Error(`${rows[0].n} reviews are overdue`);
+    },
+  });
+  jobs.push({
+    name: "withdrawal-completion",
+    everyMs: 3_000,
+    run: async () => {
+      const { failed } = await completeWithdrawals(pool);
+      if (failed) throw new Error(`${failed} withdrawals could not be settled`);
+    },
+  });
+  jobs.push({
+    name: "withdrawal-monitor",
+    everyMs: 5 * MINUTE,
+    run: async () => {
+      const { rows } = await pool.query("select executions_stuck() as n");
+      if (rows[0].n) throw new Error(`${rows[0].n} withdrawals are stuck or unusual while being sent`);
     },
   });
   jobs.push({
