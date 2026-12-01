@@ -7,9 +7,11 @@ export default createNextIntlPlugin("./i18n/request.ts")({
     "@platform/ledger",
     "@platform/market",
     "@platform/wallet",
+    "@platform/withdrawals",
     "@platform/http",
     "@platform/ui",
   ],
   serverExternalPackages: ["pg", "@node-rs/argon2"],
+  distDir: process.env.NEXT_DIST ?? ".next",
   poweredByHeader: false,
 } satisfies NextConfig);

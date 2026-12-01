@@ -13,8 +13,8 @@ A phase is complete only when its exit tests pass. Every phase also runs lint, t
 | 4 | Approval-gated assets, networks, pairs and vaults; custody adapter and sandbox; deposit addresses and QR; country deposit rules; launch gate; external wallet proof | Unsupported network rejected; address uniqueness and checksums; signature replay rejected; sandbox barred from real networks | Done |
 | 5 | Two independent observers, confirmations, reorganizations, screening, review, customer reports, reconciliation, deposit administration, one-command local run | Duplicate, wrong contract, wrong network, wrong amount, reorganization, lying observer, forged webhook | Done |
 | 6 | Plans, investing, maturity, strategies, statements, settlement, calculator | I6; concurrent investing; loss settlement; maturity across time zones | Next (needs D1) |
-| 7 | Withdrawal requests, fees, allowlist, risk checks, review, dual approval | I7, I10, I11; overdraw attempts; stale approval; rejection | |
-| 8 | Withdrawal Control Center, all scopes, emergency mode, reactivation | I8 for each scope; freeze under load; dual restart | |
+| 7 | Saved addresses, withdrawal requests, fees, limits, risk alerts, screening, mandatory approval (one or two people), rejection, freezing, cancellation | I7, I10, I11; overdraw attempts; stale approval; rejection; races | Done (nothing can be sent until Phase 9) |
+| 8 | Withdrawal Control Center, all scopes, emergency mode, reactivation | I8 for each scope; freeze under load; dual restart | Next |
 | 9 | Signer service, provider sandbox integration, treasury transfers, monitoring | Unknown outcome is not resent; signer rejects altered payload; testnet end to end | |
 | 10a | Email and in-app notifications, preferences, security centre, security monitoring | Each listed event fires once | |
 | 10b | Financial reports, exports, receipts, statements (PDF and CSV) | Documents match the ledger | |
@@ -114,8 +114,16 @@ Nothing here is needed for Phase 2a except values generated locally. Each servic
 - The launch gate records evidence references that people approve. It cannot judge whether a document is genuine.
 - A database owner can change the environment marker or bypass the gate. Restrict that login in production (Phase 12).
 - A deposit address stays assigned forever, but is hidden while deposits are paused or the customer is not eligible. Coins sent to it then are handled in Phase 5.
-- Withdrawal settings on a pair are stored but have no effect until Phase 7.
 - One malformed-signature guard (the recovery byte) could not be shown to matter on its own: the library rejects the same inputs.
+
+### Added in Phase 7
+
+- Approved withdrawals wait: the database has no path from approved to sent until Phase 9.
+- A compromised customer service could create sessions and so act for customers. It still cannot skip the 24-hour address wait, the approvals, or the fee and balance rules.
+- The daily limit is per asset and network, not a total value across assets.
+- Destination screening uses a sandbox until a provider is chosen (D4). Without one, requests wait.
+- Suspended customers cannot cancel an open withdrawal themselves, because they cannot sign in.
+- A withdrawal still open when its customer loses 2FA, identity or eligibility cannot be approved. It can be rejected, which returns the money.
 
 ### Added in Phase 5
 

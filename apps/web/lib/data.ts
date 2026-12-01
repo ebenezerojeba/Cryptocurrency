@@ -149,3 +149,82 @@ export async function claimNetworks(s: Session): Promise<{ id: string; name: str
   );
   return rows;
 }
+
+export interface WithdrawalPair {
+  id: string;
+  symbol: string;
+  network: string;
+  network_id: string;
+  decimals: number;
+  available: string;
+  fee: string;
+  minimum: string;
+  reason: "ACCOUNT" | "TWO_FACTOR" | "ASSET" | "SECURITY_HOLD" | "IDENTITY" | null;
+}
+/** Pairs the customer has something in, with why it cannot be withdrawn now, if so. */
+export async function withdrawalPairs(s: Session): Promise<WithdrawalPair[]> {
+  const { rows } = await services().pool.query(
+    `select n.id, a.symbol, w.name as network, w.id as network_id, n.decimals, l.balance::text as available,
+            n.withdrawal_fee::text as fee, n.min_withdrawal::text as minimum, withdrawal_block_reason($1, n.id) as reason
+     from ledger_accounts l join asset_networks n on n.id = l.asset_network_id join assets a on a.id = n.asset_id
+     join networks w on w.id = n.network_id
+     where l.user_id = $1 and l.kind = 'CUSTOMER_AVAILABLE' and l.balance > 0 order by a.symbol, w.name`,
+    [s.userId],
+  );
+  return rows;
+}
+export interface SavedAddress {
+  id: string;
+  network_id: string;
+  network: string;
+  address: string;
+  label: string;
+  usable_at: Date;
+  usable: boolean;
+}
+export async function savedAddresses(s: Session): Promise<SavedAddress[]> {
+  const { rows } = await services().pool.query(
+    `select d.id, d.network_id, w.name as network, d.address, d.label, d.usable_at, d.usable_at <= now() as usable
+     from withdrawal_addresses d join networks w on w.id = d.network_id where d.user_id = $1 and d.removed_at is null order by d.created_at`,
+    [s.userId],
+  );
+  return rows;
+}
+export async function activeNetworks(): Promise<{ id: string; name: string }[]> {
+  return (await services().pool.query("select id, name from networks where active order by name")).rows;
+}
+export interface WithdrawalRow {
+  id: string;
+  at: Date;
+  symbol: string;
+  network: string;
+  decimals: number;
+  amount: string;
+  fee: string;
+  net: string;
+  address: string;
+  status:
+    | "REQUESTED"
+    | "PENDING_REVIEW"
+    | "UNDER_REVIEW"
+    | "APPROVED"
+    | "PROCESSING"
+    | "BROADCAST"
+    | "COMPLETED"
+    | "REJECTED"
+    | "FROZEN"
+    | "FAILED"
+    | "CANCELLED";
+  customer_message: string | null;
+  review_at: Date | null;
+}
+export async function withdrawals(s: Session): Promise<WithdrawalRow[]> {
+  const { rows } = await services().pool.query(
+    `select w.id, w.created_at as at, a.symbol, k.name as network, n.decimals, w.amount::text, w.fee::text, w.net::text, w.address,
+            w.status, w.customer_message, w.review_at
+     from withdrawals w join asset_networks n on n.id = w.asset_network_id join assets a on a.id = n.asset_id
+     join networks k on k.id = n.network_id where w.user_id = $1 order by w.created_at desc limit 100`,
+    [s.userId],
+  );
+  return rows;
+}

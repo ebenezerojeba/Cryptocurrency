@@ -44,6 +44,7 @@ await owner.end();
 
 const env = {
   ...process.env,
+  NEXT_DIST: ".next-e2e",
   APP_ENV: "development",
   DATABASE_URL_WEB: onTest("DATABASE_URL_WEB"),
   DATABASE_URL_ADMIN: onTest("DATABASE_URL_ADMIN"),

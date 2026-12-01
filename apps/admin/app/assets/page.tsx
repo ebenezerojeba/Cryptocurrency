@@ -11,6 +11,7 @@ import {
   requestPair,
   requestPairChange,
   requestVault,
+  requestWithdrawalPolicy,
 } from "@/lib/actions";
 import { units } from "@/lib/format";
 import { requireAdmin, services } from "@/lib/session";
@@ -120,6 +121,34 @@ export default async function Assets() {
                   />
                 )}
                 <Area label="Reason" name="reason" id={`r-${p.id}`} />
+              </ActionForm>
+            </Panel>
+            <Panel title="Request withdrawal limits">
+              <p>
+                Two approvals are needed from{" "}
+                {p.high_value === null ? "any amount (not set)" : `${units(p.high_value, p.decimals)} ${p.symbol}`}.
+                Daily limit per customer:{" "}
+                {p.daily_limit === null ? "none" : `${units(p.daily_limit, p.decimals)} ${p.symbol}`}.
+              </p>
+              <ActionForm action={requestWithdrawalPolicy} submit="Request approval">
+                <input type="hidden" name="pairId" value={p.id} />
+                <input type="hidden" name="version" value={p.version} />
+                <input type="hidden" name="decimals" value={p.decimals} />
+                <Field
+                  label="Two approvals from this amount"
+                  name="highValue"
+                  id={`hv-${p.id}`}
+                  defaultValue={p.high_value === null ? "0" : units(p.high_value, p.decimals).replaceAll(",", "")}
+                  required
+                />
+                <Field
+                  label="Daily limit per customer"
+                  hint="Leave empty for none."
+                  name="dailyLimit"
+                  id={`dl-${p.id}`}
+                  defaultValue={p.daily_limit === null ? "" : units(p.daily_limit, p.decimals).replaceAll(",", "")}
+                />
+                <Area label="Reason" name="reason" id={`wl-${p.id}`} />
               </ActionForm>
             </Panel>
             {p.deposits_enabled && (

@@ -9,3 +9,4 @@ test-results
 playwright-report
 packages/db/src/generated
 *.tsbuildinfo
+.next-e2e

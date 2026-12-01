@@ -33,6 +33,18 @@ const MESSAGES: Record<string, string> = {
   LAST_SUPER_ADMINS: "At least two super administrators must stay active.",
 };
 
+/** Why an approval was refused although the administrator may approve. */
+const BLOCKED: Record<string, string> = {
+  BLOCKED_ACCOUNT: "The customer's account is restricted.",
+  BLOCKED_TWO_FACTOR: "The customer turned two-factor authentication off.",
+  BLOCKED_ASSET: "Withdrawals of this asset or network are paused.",
+  BLOCKED_SECURITY_HOLD: "The customer changed a security setting in the last 24 hours.",
+  BLOCKED_IDENTITY: "The customer's identity is no longer verified.",
+  BLOCKED_ADDRESS_REMOVED: "The customer removed this address.",
+  BLOCKED_SCREENING: "The address has not been screened yet.",
+  BLOCKED_UNBACKED: "Custody is not reconciled for this asset. Nothing may be approved until it is.",
+};
+
 const text = (f: FormData, name: string): string => {
   const v = f.get(name);
   return typeof v === "string" ? v.trim() : "";
@@ -51,7 +63,7 @@ async function attempt(form: FormData, done: string, run: (token: string) => Pro
     if (e.code === "UNAUTHENTICATED") next = "/login";
     else if (e.code === "REAUTH_REQUIRED") {
       next = `/confirm?from=${encodeURIComponent(localPath(text(form, "from")))}`;
-    } else return { error: MESSAGES[e.code] ?? e.code };
+    } else return { error: BLOCKED[e.message] ?? MESSAGES[e.code] ?? e.code };
   }
   redirect(next);
 }
@@ -299,3 +311,42 @@ export const requestDepositReject = async (_: FormState, f: FormData): Promise<F
     reason: text(f, "expected"),
     message: text(f, "message"),
   });
+
+// ---------- withdrawals ----------
+
+export const takeWithdrawal = async (_: FormState, f: FormData): Promise<FormState> =>
+  attempt(f, "You are reviewing this withdrawal.", (t) => services().admin.takeWithdrawal(t, text(f, "id")));
+export const approveWithdrawal = async (_: FormState, f: FormData): Promise<FormState> =>
+  attempt(f, "Approved.", async (t) =>
+    (await services().admin.approveWithdrawal(t, text(f, "id"), text(f, "terms"), text(f, "note"))) === "APPROVED"
+      ? "=Approved."
+      : "=Approval recorded. A second person must approve too.",
+  );
+export const rejectWithdrawal = async (_: FormState, f: FormData): Promise<FormState> =>
+  attempt(f, "Rejected. The full amount was returned and the customer was emailed.", (t) =>
+    services().admin.rejectWithdrawal(t, text(f, "id"), text(f, "terms"), text(f, "message"), text(f, "note")),
+  );
+export const freezeWithdrawal = async (_: FormState, f: FormData): Promise<FormState> =>
+  attempt(f, "Frozen. The customer was emailed.", (t) =>
+    services().admin.freezeWithdrawal(t, text(f, "id"), text(f, "message"), text(f, "note"), reviewDate(f)),
+  );
+export const unfreezeWithdrawal = async (_: FormState, f: FormData): Promise<FormState> =>
+  attempt(f, "Returned to review.", (t) => services().admin.unfreezeWithdrawal(t, text(f, "id"), text(f, "note")));
+export const extendWithdrawal = async (_: FormState, f: FormData): Promise<FormState> =>
+  attempt(f, "Review date changed. The customer was emailed.", (t) =>
+    services().admin.extendWithdrawal(t, text(f, "id"), text(f, "note"), reviewDate(f)),
+  );
+export const requestWithdrawalPolicy = async (_: FormState, f: FormData): Promise<FormState> => {
+  const decimals = Number(text(f, "decimals"));
+  const highValue = toUnits(text(f, "highValue"), decimals);
+  const typed = text(f, "dailyLimit");
+  const dailyLimit = typed ? toUnits(typed, decimals) : "";
+  if (highValue === null || dailyLimit === null)
+    return { error: `Amounts must be plain numbers with at most ${decimals} decimals.` };
+  return ask(f, "WITHDRAWAL_POLICY", {
+    pairId: text(f, "pairId"),
+    version: Number(text(f, "version")),
+    highValue,
+    dailyLimit,
+  });
+};

@@ -74,7 +74,7 @@ async function event(
 }
 const fund = async (user: string, amount: bigint) => creditDeposit(migrate, await event(user, amount));
 const hold = (userId: string, amount: bigint, key: string = randomUUID(), assetNetworkId = unit) =>
-  holdForWithdrawal(web, { key, userId, assetNetworkId, amount });
+  holdForWithdrawal(migrate, { key, userId, assetNetworkId, amount });
 const balance = async (user: string, kind = "CUSTOMER_AVAILABLE") =>
   (await balances(web, user)).find((b) => b.kind === kind && b.assetNetworkId === unit)?.amount ?? 0n;
 
@@ -177,8 +177,6 @@ describe("I1 and I3 balances and history", () => {
     expect(Object.fromEntries(r.rows.map((x) => [x.proname, x.roles.sort()]))).toEqual({
       audit_append: ["cp_signer", "cp_web", "cp_worker"],
       audit_verify: ["cp_admin", "cp_worker"],
-      ledger_hold_withdrawal: ["cp_web"],
-      ledger_release_hold: ["cp_worker"],
       ledger_verify: ["cp_admin", "cp_worker"],
     });
   });
@@ -274,7 +272,7 @@ describe("I4 overspending", () => {
         const user = i % 2 ? alice : bob;
         if (i % 3 === 0) await fund(user, 10n);
         else if (i % 3 === 1) await hold(user, 10n);
-        else await releaseHold(worker, await hold(user, 10n));
+        else await releaseHold(migrate, await hold(user, 10n));
       }),
     );
     expect(results.filter((r) => r.status === "rejected")).toEqual([]);
@@ -291,7 +289,7 @@ describe("I4 overspending", () => {
     await expect(hold(alice, -5n)).rejects.toThrow(/positive integer/);
     for (const bad of ["0.5", "NaN", "Infinity", null]) {
       await expect(
-        web.query("select ledger_hold_withdrawal($1,$2,$3,$4::numeric)", [randomUUID(), alice, unit, bad]),
+        migrate.query("select ledger_hold_withdrawal($1,$2,$3,$4::numeric)", [randomUUID(), alice, unit, bad]),
         String(bad),
       ).rejects.toThrow();
     }
@@ -316,12 +314,12 @@ describe("I11 release", () => {
   it("returns the full hold exactly once under concurrency", async () => {
     await fund(alice, 100n);
     const h = await hold(alice, 70n);
-    await Promise.all(Array.from({ length: 8 }, () => releaseHold(worker, h)));
+    await Promise.all(Array.from({ length: 8 }, () => releaseHold(migrate, h)));
     expect(await balance(alice)).toBe(100n);
     expect(await balance(alice, "CUSTOMER_WITHDRAWAL_HOLD")).toBe(0n);
   });
   it("rejects releasing something that is not a hold", async () => {
-    await expect(releaseHold(worker, await fund(alice, 5n))).rejects.toThrow(/unknown hold/);
+    await expect(releaseHold(migrate, await fund(alice, 5n))).rejects.toThrow(/unknown hold/);
   });
 });
 

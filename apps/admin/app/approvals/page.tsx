@@ -28,11 +28,12 @@ const TITLES: Record<string, string> = {
   JURISDICTION_DEPOSITS: "Open a country to deposits",
   DEPOSIT_RELEASE: "Release a deposit under review",
   DEPOSIT_REJECT: "Reject a deposit",
+  WITHDRAWAL_POLICY: "Change withdrawal limits",
   LAUNCH_ITEM: "Record launch evidence",
   LEDGER_REVERSAL: "Reverse an orphaned deposit",
 };
 
-const AMOUNTS = ["minDeposit", "minWithdrawal", "withdrawalFee"];
+const AMOUNTS = ["minDeposit", "minWithdrawal", "withdrawalFee", "highValue", "dailyLimit"];
 /** Amounts are approved as people read them, not in smallest units. */
 function show(key: string, value: unknown, pair: { symbol: string; decimals: number } | null): string {
   if (Array.isArray(value)) return value.join(", ");

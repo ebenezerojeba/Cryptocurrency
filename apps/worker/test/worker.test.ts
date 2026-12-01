@@ -57,10 +57,11 @@ describe("configuration", () => {
   it("turns market data off and identity jobs on only when asked", () => {
     const names = (extra: object) =>
       jobsFor(pool, readWorkerConfig({ ...good, APP_ENV: "development", ...extra })).map((j) => j.name);
-    expect(names({})).toEqual(["mail", "prices", "exchange-rates", "portfolio-snapshots"]);
+    expect(names({})).toEqual(["mail", "prices", "exchange-rates", "portfolio-snapshots", "withdrawal-screening"]);
     expect(names({ MARKET_DATA: "off", KYC_PROVIDER: "SANDBOX", KYC_WEBHOOK_SECRET: "s".repeat(32) })).toEqual([
       "mail",
       "portfolio-snapshots",
+      "withdrawal-screening",
       "kyc-webhooks",
       "kyc-poll",
     ]);
@@ -146,7 +147,7 @@ describe("leadership", () => {
     const superuser = new pg.Client({ connectionString: urls.superuser });
     await superuser.connect();
     const { rows } = await superuser.query(
-      "select pid from pg_locks where locktype = 'advisory' and objid = 7100 and granted",
+      "select pid from pg_locks where locktype = 'advisory' and database = (select oid from pg_database where datname = current_database()) and objid = 7100 and granted",
     );
     expect(rows).toHaveLength(1);
     await superuser.query("select pg_terminate_backend($1)", [rows[0].pid]);
@@ -231,7 +232,7 @@ describe("the real process", () => {
     const superuser = new pg.Client({ connectionString: urls.superuser });
     await superuser.connect();
     await superuser.query(
-      "select pg_terminate_backend(pid) from pg_locks where locktype = 'advisory' and objid = 7100",
+      "select pg_terminate_backend(pid) from pg_locks where locktype = 'advisory' and database = (select oid from pg_database where datname = current_database()) and objid = 7100",
     );
     await superuser.end();
     expect(await exit).toBe(1);
@@ -249,6 +250,7 @@ describe("webhook endpoint", () => {
       custody: undefined,
       custodySecret: undefined,
       aml: undefined,
+      screener: undefined,
       nodes: new Map(),
       databaseUrl: "",
       send: async () => {},

@@ -5,6 +5,7 @@ import { type AppEnv, checkEnvironment, need, readAppEnv } from "@platform/http"
 import { refreshFx, refreshPrices, snapshotPortfolios } from "@platform/market";
 import { captureToFolder, deliverPending, type Send, smtp } from "@platform/notifications";
 import { type CustodyProvider, issueAddresses, sandboxCustody } from "@platform/wallet";
+import { type AddressScreener, sandboxScreener, screenWithdrawals } from "@platform/withdrawals";
 import pg from "pg";
 
 const MINUTE = 60_000;
@@ -21,6 +22,7 @@ export interface WorkerConfig {
   custody: CustodyProvider | undefined;
   custodySecret: string | undefined;
   aml: AmlProvider | undefined;
+  screener: AddressScreener | undefined;
   nodes: Map<string, string>;
   databaseUrl: string;
   send: Send;
@@ -52,15 +54,18 @@ export function readWorkerConfig(env: Record<string, string | undefined>): Worke
   if (custodySecret && custodySecret.length < 32)
     throw new Error("CUSTODY_WEBHOOK_SECRET must be at least 32 characters");
   let aml: AmlProvider | undefined;
+  let screener: AddressScreener | undefined;
   if (env.AML_PROVIDER) {
     if (env.AML_PROVIDER !== "SANDBOX") throw new Error(`Unknown AML_PROVIDER ${env.AML_PROVIDER}`);
     aml = sandboxAml(appEnv);
+    screener = sandboxScreener(appEnv);
   }
   return {
     appEnv,
     custody,
     custodySecret,
     aml,
+    screener,
     nodes: nodeUrls(env, "RPC_URL_"),
     databaseUrl: need(env, "DATABASE_URL_WORKER"),
     send,
@@ -94,6 +99,14 @@ export function jobsFor(pool: pg.Pool, c: WorkerConfig): Job[] {
     );
   }
   jobs.push({ name: "portfolio-snapshots", everyMs: 30 * MINUTE, run: () => snapshotPortfolios(pool) });
+  jobs.push({
+    name: "withdrawal-screening",
+    everyMs: 3_000,
+    run: async () => {
+      const { failed } = await screenWithdrawals(pool, c.screener);
+      if (failed) throw new Error(`${failed} withdrawals could not be screened`);
+    },
+  });
   if (c.nodes.size) {
     jobs.push({ name: "chain-scan", everyMs: 3_000, run: () => scanAll(pool, c.nodes) });
     jobs.push({

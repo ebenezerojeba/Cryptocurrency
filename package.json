@@ -29,7 +29,7 @@
     "format": "biome check --write .",
     "typecheck": "tsc --noEmit && tsc --noEmit -p apps/web && tsc --noEmit -p apps/admin",
     "test": "node scripts/test.ts",
-    "test:e2e": "npm run build:web && npm run build:admin && playwright test",
+    "test:e2e": "node scripts/e2e.ts",
     "check": "npm run lint && npm run typecheck && npm test",
     "demo": "node scripts/demo.ts",
     "demo:code": "node scripts/demo.ts code",

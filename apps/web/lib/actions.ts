@@ -4,6 +4,7 @@
 import { AuthError, type SignedIn } from "@platform/auth";
 import type { FormState } from "@platform/ui/forms";
 import { beginWallet, completeWallet, removeWallet as removeConnection, WalletError } from "@platform/wallet";
+import { addAddress, cancelWithdrawal, removeAddress, requestWithdrawal, WithdrawalError } from "@platform/withdrawals";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -257,4 +258,69 @@ export async function claimDeposit(_: FormState, form: FormData): Promise<FormSt
   if (problem) return { error: t(problem) };
   revalidatePath("/app/deposits");
   return { ok: t("saved") };
+}
+
+// ---------- withdrawals ----------
+
+/** Password and 2FA code are checked again on every one of these, and the session token is replaced. */
+async function confirmed(form: FormData): Promise<string> {
+  const token = await services().auth.reauthenticate(await getCookie("session"), {
+    password: text(form, "password"),
+    code: text(form, "code").trim(),
+  });
+  await setCookie("session", token);
+  return token;
+}
+async function withdrawalAttempt(run: () => Promise<FormState>): Promise<FormState> {
+  try {
+    return await run();
+  } catch (e) {
+    if (!(e instanceof WithdrawalError)) throw e;
+    if (e.code === "UNAUTHENTICATED") redirect("/login");
+    return { error: (await getTranslations("withdrawals.error"))(e.code) };
+  }
+}
+
+export async function addWithdrawalAddress(_: FormState, form: FormData): Promise<FormState> {
+  return attempt(() =>
+    withdrawalAttempt(async () => {
+      const token = await confirmed(form);
+      await addAddress(services().pool, token, {
+        networkId: text(form, "network"),
+        address: text(form, "address"),
+        label: text(form, "label"),
+      });
+      revalidatePath("/app/withdrawals");
+      return { ok: (await getTranslations("withdrawals"))("addressSaved") };
+    }),
+  );
+}
+export async function removeWithdrawalAddress(form: FormData): Promise<void> {
+  await removeAddress(services().pool, await getCookie("session"), text(form, "id")).catch((e) => {
+    if (!(e instanceof WithdrawalError)) throw e;
+  });
+  redirect("/app/withdrawals");
+}
+export async function submitWithdrawal(_: FormState, form: FormData): Promise<FormState> {
+  return attempt(() =>
+    withdrawalAttempt(async () => {
+      const amount = text(form, "amount");
+      if (!/^\d{1,78}$/.test(amount)) throw new WithdrawalError("INVALID_AMOUNT");
+      const token = await confirmed(form);
+      await requestWithdrawal(services().pool, token, {
+        pairId: text(form, "pair"),
+        addressId: text(form, "address"),
+        amount: BigInt(amount),
+        key: text(form, "key"),
+      });
+      redirect("/app/withdrawals?requested=yes");
+    }),
+  );
+}
+export async function cancelRequest(_: FormState, form: FormData): Promise<FormState> {
+  return withdrawalAttempt(async () => {
+    await cancelWithdrawal(services().pool, await getCookie("session"), text(form, "id"));
+    revalidatePath("/app/withdrawals");
+    return { ok: (await getTranslations("withdrawals"))("cancelled") };
+  });
 }

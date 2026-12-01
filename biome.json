@@ -6,6 +6,7 @@
       "!.local",
       "!**/node_modules",
       "!**/.next",
+      "!**/.next-e2e",
       "!**/next-env.d.ts",
       "!**/test-results",
       "!docs",

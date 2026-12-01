@@ -23,7 +23,8 @@ export type AdminErrorCode =
   | "KYC_INCOMPLETE"
   | "CONFLICTING_ROLES"
   | "LAST_SUPER_ADMINS"
-  | "SANDBOX_ON_REAL_NETWORK";
+  | "SANDBOX_ON_REAL_NETWORK"
+  | "BLOCKED";
 
 export class AdminError extends Error {
   readonly code: AdminErrorCode;
@@ -51,7 +52,8 @@ export type ApprovalKind =
   | "JURISDICTION_DEPOSITS"
   | "LAUNCH_ITEM"
   | "DEPOSIT_RELEASE"
-  | "DEPOSIT_REJECT";
+  | "DEPOSIT_REJECT"
+  | "WITHDRAWAL_POLICY";
 
 const CODES =
   /^(UNAUTHENTICATED|FORBIDDEN|REAUTH_REQUIRED|INVALID_TOKEN|INVALID_INPUT|NOT_FOUND|NOT_PENDING|SELF_APPROVAL|REQUESTER_INELIGIBLE|APPROVAL_REQUIRED|STALE|KYC_INCOMPLETE|CONFLICTING_ROLES|LAST_SUPER_ADMINS|SANDBOX_ON_REAL_NETWORK)\b/;
@@ -59,8 +61,10 @@ const CODES =
 function translate(e: unknown): unknown {
   const { message = "", code = "", constraint = "" } = e as { message?: string; code?: string; constraint?: string };
   const known = CODES.exec(message);
+  if (/^BLOCKED_[A-Z_]+$/.test(message)) return new AdminError("BLOCKED", message);
   if (known) return new AdminError(known[1] as AdminErrorCode, message);
-  if (constraint === "approval_votes_pkey") return new AdminError("ALREADY_VOTED");
+  if (constraint === "approval_votes_pkey" || constraint === "withdrawal_votes_pkey")
+    return new AdminError("ALREADY_VOTED");
   // Class 23: constraint violations. Class 22: malformed values, such as a bad UUID.
   if (/^2[23]/.test(code)) return new AdminError("INVALID_INPUT", `INVALID_INPUT: ${constraint || message}`);
   return e;
@@ -374,7 +378,7 @@ export function createAdmin({ pool, encryptionKey, origin, issuer, now = Date.no
       vaults: await list("select * from custody_vaults order by label"),
       pairs: await list(
         `select n.id, n.asset_id, n.network_id, n.contract_address, n.decimals, n.required_confirmations, n.min_deposit::text,
-                n.min_withdrawal::text, n.withdrawal_fee::text, n.deposits_enabled, n.withdrawals_enabled, n.vault_id, n.version,
+                n.min_withdrawal::text, n.withdrawal_fee::text, n.high_value::text, n.daily_limit::text, n.deposits_enabled, n.withdrawals_enabled, n.vault_id, n.version,
                 s.symbol, s.active and w.active as live, w.name as network, w.is_test, v.provider,
                 (select count(*)::int from deposit_address_requests q where q.asset_network_id = n.id and q.status = 'PENDING') as waiting,
                 (select max(q.last_error) from deposit_address_requests q where q.asset_network_id = n.id and q.status = 'PENDING') as last_error
@@ -408,6 +412,62 @@ export function createAdmin({ pool, encryptionKey, origin, issuer, now = Date.no
        join networks w on w.id = n.network_id order by r.asset_network_id, r.id desc`,
     );
     return { deposits: rows, observers, books };
+  }
+  const withdrawals = (
+    token: string,
+    q: { text?: string; asset?: string; network?: string; status?: string; minimum?: string } = {},
+  ) =>
+    read(
+      token,
+      "withdrawals.read",
+      `select w.id, w.user_id, w.address, w.amount::text, w.net::text, w.status, w.risks, w.approvals_needed, w.review_at, w.created_at,
+              u.email, s.symbol, n.name as network, a.decimals
+       from withdrawals w join users u on u.id = w.user_id join asset_networks a on a.id = w.asset_network_id
+       join assets s on s.id = a.asset_id join networks n on n.id = a.network_id
+       where ($1::text is null or position(lower($1) in lower(u.email || ' ' || w.address || ' ' || w.id)) > 0)
+         and ($2::text is null or s.symbol = $2) and ($3::text is null or n.name = $3) and ($4::text is null or w.status = $4)
+         and ($5::numeric is null or w.amount / power(10::numeric, a.decimals) >= $5)
+       order by (w.status in ('REQUESTED', 'PENDING_REVIEW', 'UNDER_REVIEW', 'FROZEN')) desc, w.created_at desc limit 200`,
+      [q.text ?? null, q.asset ?? null, q.network ?? null, q.status ?? null, q.minimum ?? null],
+    );
+  async function withdrawal(token: string, id: string) {
+    const [w] = await read(
+      token,
+      "withdrawals.read",
+      `select w.*, w.amount::text as amount, w.fee::text as fee, w.net::text as net, encode(withdrawal_terms(w), 'hex') as terms,
+              u.email, u.created_at as customer_since, s.symbol, n.name as network, a.decimals, d.created_at as address_added, d.label,
+              withdrawal_block_reason(w.user_id, w.asset_network_id) as blocked, unit_backed(w.asset_network_id) as backed,
+              user_kyc_approved(w.user_id) as kyc, c.flags, c.provider
+       from withdrawals w join users u on u.id = w.user_id join asset_networks a on a.id = w.asset_network_id
+       join assets s on s.id = a.asset_id join networks n on n.id = a.network_id
+       join withdrawal_addresses d on d.id = w.address_id left join withdrawal_screenings c on c.withdrawal_id = w.id where w.id = $1`,
+      [id],
+    );
+    if (!w) throw new AdminError("NOT_FOUND");
+    const q = async (text: string, p: unknown[]) => (await pool.query(text, p)).rows;
+    return {
+      withdrawal: w,
+      votes: await q(
+        "select v.admin_id, v.round, v.note, v.at, a.email from withdrawal_votes v join admin_users a on a.id = v.admin_id where withdrawal_id = $1 order by v.at",
+        [id],
+      ),
+      events: await q(
+        "select e.id, e.status, e.note, e.at, e.actor_type, coalesce(a.email, '') as email from withdrawal_events e left join admin_users a on a.id = e.actor_id where withdrawal_id = $1 order by e.id",
+        [id],
+      ),
+      balances: await q(
+        "select kind, balance::text from ledger_accounts where user_id = $1 and asset_network_id = $2 order by 1",
+        [w.user_id, w.asset_network_id],
+      ),
+      history: await q(
+        "select id, amount::text, status, created_at, address from withdrawals where user_id = $1 and asset_network_id = $2 and id <> $3 order by created_at desc limit 20",
+        [w.user_id, w.asset_network_id, id],
+      ),
+      deposits: await q(
+        "select amount::text, status, created_at from deposits where user_id = $1 and asset_network_id = $2 order by created_at desc limit 20",
+        [w.user_id, w.asset_network_id],
+      ),
+    };
   }
   async function launch(token: string) {
     const items = await read(token, "launch.manage", "select * from launch_items order by item");
@@ -472,6 +532,22 @@ export function createAdmin({ pool, encryptionKey, origin, issuer, now = Date.no
     overdueReviews,
     listApprovals,
     auditLog,
+    withdrawals,
+    withdrawal,
+    takeWithdrawal: action<[id: string], void>("withdrawal_take", 1),
+    approveWithdrawal: (token: string, id: string, terms: string, note: string) =>
+      action<[string, Buffer, string], string>("withdrawal_approve", 3)(token, id, Buffer.from(terms, "hex"), note),
+    rejectWithdrawal: (token: string, id: string, terms: string, message: string, note: string) =>
+      action<[string, Buffer, string, string], void>("withdrawal_reject", 4)(
+        token,
+        id,
+        Buffer.from(terms, "hex"),
+        message,
+        note,
+      ),
+    freezeWithdrawal: action<[id: string, message: string, note: string, reviewAt: Date], void>("withdrawal_freeze", 4),
+    unfreezeWithdrawal: action<[id: string, note: string], void>("withdrawal_unfreeze", 2),
+    extendWithdrawal: action<[id: string, note: string, reviewAt: Date], void>("withdrawal_extend", 3),
     assets,
     deposits,
     launch,

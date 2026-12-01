@@ -56,9 +56,10 @@ if (process.argv[2] === "code") {
       ["SUPER_ADMIN", 3],
       ["COMPLIANCE", 2],
       ["FINANCE", 2],
+      ["WITHDRAWAL_APPROVER", 2],
     ] as const) {
       for (let i = 1; i <= count; i++) {
-        const email = `${role.toLowerCase().replace("_", "")}${i}@demo.invalid`;
+        const email = `${role.toLowerCase().replaceAll("_", "")}${i}@demo.invalid`;
         const secret = new OTPAuth.Secret({ size: 20 }).base32;
         const a = await id("insert into admin_users(email,name,status) values ($1,'TEST','ACTIVE') returning id", [
           email,
@@ -95,7 +96,7 @@ if (process.argv[2] === "code") {
       [],
     );
     await c.query(
-      "insert into asset_networks(asset_id,network_id,decimals,required_confirmations,min_deposit,vault_id,deposits_enabled) values ($1,$2,8,3,1000000,$3,true)",
+      "insert into asset_networks(asset_id,network_id,decimals,required_confirmations,min_deposit,vault_id,deposits_enabled,withdrawals_enabled,min_withdrawal,withdrawal_fee,high_value) values ($1,$2,8,3,1000000,$3,true,true,1000000,100000,100000000)",
       [asset, network, vault],
     );
     const user = await id("insert into users(email,email_verified_at) values ($1,now()) returning id", [demo.customer]);

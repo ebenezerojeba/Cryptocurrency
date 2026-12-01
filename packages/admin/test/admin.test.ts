@@ -297,16 +297,44 @@ describe("unauthorized actions, for every role", () => {
   const id = randomUUID();
   // Every privileged operation, and the only roles that may attempt it.
   const operations: [string, string[], (t: string) => Promise<unknown>][] = [
-    ["searchUsers", ["SUPER_ADMIN", "COMPLIANCE", "SUPPORT", "FINANCE", "AUDITOR"], (t) => admin.searchUsers(t)],
-    ["getUser", ["SUPER_ADMIN", "COMPLIANCE", "SUPPORT", "FINANCE", "AUDITOR"], (t) => admin.getUser(t, id)],
-    ["overdueReviews", ["SUPER_ADMIN", "COMPLIANCE", "SUPPORT", "FINANCE", "AUDITOR"], (t) => admin.overdueReviews(t)],
-    ["overview", ["SUPER_ADMIN", "COMPLIANCE", "SUPPORT", "FINANCE", "AUDITOR"], (t) => admin.overview(t)],
+    [
+      "searchUsers",
+      ["SUPER_ADMIN", "COMPLIANCE", "SUPPORT", "FINANCE", "AUDITOR", "WITHDRAWAL_APPROVER"],
+      (t) => admin.searchUsers(t),
+    ],
+    [
+      "getUser",
+      ["SUPER_ADMIN", "COMPLIANCE", "SUPPORT", "FINANCE", "AUDITOR", "WITHDRAWAL_APPROVER"],
+      (t) => admin.getUser(t, id),
+    ],
+    [
+      "overdueReviews",
+      ["SUPER_ADMIN", "COMPLIANCE", "SUPPORT", "FINANCE", "AUDITOR", "WITHDRAWAL_APPROVER"],
+      (t) => admin.overdueReviews(t),
+    ],
+    [
+      "overview",
+      ["SUPER_ADMIN", "COMPLIANCE", "SUPPORT", "FINANCE", "AUDITOR", "WITHDRAWAL_APPROVER"],
+      (t) => admin.overview(t),
+    ],
     ["listJurisdictions", ["SUPER_ADMIN", "COMPLIANCE"], (t) => admin.listJurisdictions(t)],
     ["listLegal", ["COMPLIANCE"], (t) => admin.listLegal(t)],
     ["assets", ["SUPER_ADMIN", "FINANCE"], (t) => admin.assets(t)],
     ["deposits", ["SUPER_ADMIN", "COMPLIANCE", "SUPPORT", "FINANCE", "AUDITOR"], (t) => admin.deposits(t)],
     ["DEPOSIT_RELEASE", ["COMPLIANCE"], (t) => admin.requestApproval(t, "DEPOSIT_RELEASE", {}, REASON)],
     ["DEPOSIT_REJECT", ["COMPLIANCE"], (t) => admin.requestApproval(t, "DEPOSIT_REJECT", {}, REASON)],
+    [
+      "withdrawals",
+      ["SUPER_ADMIN", "COMPLIANCE", "SUPPORT", "FINANCE", "AUDITOR", "WITHDRAWAL_APPROVER"],
+      (t) => admin.withdrawals(t),
+    ],
+    [
+      "withdrawal",
+      ["SUPER_ADMIN", "COMPLIANCE", "SUPPORT", "FINANCE", "AUDITOR", "WITHDRAWAL_APPROVER"],
+      (t) => admin.withdrawal(t, id),
+    ],
+    ["takeWithdrawal", ["WITHDRAWAL_APPROVER"], (t) => admin.takeWithdrawal(t, id)],
+    ["WITHDRAWAL_POLICY", ["SUPER_ADMIN", "FINANCE"], (t) => admin.requestApproval(t, "WITHDRAWAL_POLICY", {}, REASON)],
     ["launch", ["SUPER_ADMIN"], (t) => admin.launch(t)],
     ["pauseDeposits", ["SUPER_ADMIN", "FINANCE"], (t) => admin.pauseDeposits(t, id, REASON)],
     ["deactivateAsset", ["SUPER_ADMIN", "FINANCE"], (t) => admin.deactivateAsset(t, id, REASON)],
@@ -359,6 +387,9 @@ describe("unauthorized actions, for every role", () => {
     ["LEDGER_REVERSAL", ["SUPER_ADMIN", "FINANCE"], (t) => admin.requestApproval(t, "LEDGER_REVERSAL", {}, REASON)],
   ];
   const READS = [
+    "withdrawals",
+    "withdrawal",
+    "takeWithdrawal",
     "deposits",
     "assets",
     "launch",
@@ -394,7 +425,7 @@ describe("unauthorized actions, for every role", () => {
       for (const [name, allowed, run] of operations) {
         const result = await outcome(run(p.token));
         if (allowed.includes(role))
-          expect(["OK", "NOT_FOUND", "INVALID_INPUT"], `${role} ${name}: ${result}`).toContain(result);
+          expect(["OK", "NOT_FOUND", "INVALID_INPUT", "STALE"], `${role} ${name}: ${result}`).toContain(result);
         else expect(result, `${role} ${name}`).toBe("FORBIDDEN");
       }
     });
@@ -458,7 +489,7 @@ describe("dual approval", () => {
     const { rows } = await owner.query("select body from email_outbox where recipient = $1", [email]);
     const token = /#token=([\w-]+)/.exec(rows[0].body)?.[1] ?? "";
     const p = await enroll(token, created?.id);
-    expect((await admin.me(p.token)).permissions).toEqual(["deposits.read", "users.read"]);
+    expect((await admin.me(p.token)).permissions).toEqual(["deposits.read", "users.read", "withdrawals.read"]);
     await expect(admin.issueInvite(root1.token, p.id)).rejects.toThrow("NOT_FOUND");
   });
   it("executes once under parallel approvals", async () => {
