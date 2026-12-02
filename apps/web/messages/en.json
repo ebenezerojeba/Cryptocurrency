@@ -18,7 +18,10 @@
     "more": "More",
     "notifications": "Notifications",
     "unread": "{count, plural, one {# unread} other {# unread}}",
-    "documents": "Documents"
+    "documents": "Documents",
+    "support": "Support",
+    "help": "Help",
+    "academy": "Academy"
   },
   "theme": {
     "label": "Theme",
@@ -459,8 +462,14 @@
       "phone": "Enter a valid phone number, starting with + and the country code.",
       "timeZone": "Choose a time zone.",
       "locale": "Choose a language.",
-      "fiat": "Choose a currency."
-    }
+      "fiat": "Choose a currency.",
+      "category": "Choose a topic.",
+      "subject": "Write a subject of 5 to 120 characters, on one line.",
+      "message": "Write a message of 2 to 5,000 characters."
+    },
+    "TOO_MANY_TICKETS": "You have sent many requests or messages. Wait for an answer to the ones you have, or try again later.",
+    "TICKET_CLOSED": "This request was closed more than 30 days ago. Open a new request instead.",
+    "NOT_FOUND": "There is no such request in your account."
   },
   "notifications": {
     "title": "Notifications",
@@ -508,5 +517,95 @@
       "NOT_FOUND": "There is no such document in your account.",
       "TOO_MANY": "You made many documents in a short time. Wait 15 minutes and try again."
     }
+  },
+  "support": {
+    "title": "Support",
+    "intro": "Ask us about your account. We answer here, and email you when there is a reply.",
+    "never": "We will never ask for your password, two-factor codes, recovery codes or a recovery phrase. Anyone who asks is not us.",
+    "helpLink": "Search the help centre",
+    "chat": "Chat with us",
+    "chatNote": "Chat opens on our chat provider's site, in a new tab. Never share passwords or codes in a chat.",
+    "list": "Your requests",
+    "empty": "You have no requests.",
+    "number": "Request #{number}",
+    "updated": "Updated {date}",
+    "newTitle": "New request",
+    "category": {
+      "label": "Topic",
+      "choose": "Choose a topic",
+      "ACCOUNT": "Account",
+      "IDENTITY": "Identity verification",
+      "DEPOSIT": "Deposits",
+      "WITHDRAWAL": "Withdrawals",
+      "SECURITY": "Security",
+      "DOCUMENTS": "Documents",
+      "OTHER": "Something else"
+    },
+    "status": {
+      "OPEN": "Waiting for support",
+      "ANSWERED": "Answered",
+      "CLOSED": "Closed"
+    },
+    "subject": "Subject",
+    "message": "Message",
+    "messageHint": "Do not include passwords, codes or recovery phrases.",
+    "submit": "Send request",
+    "back": "All requests",
+    "conversation": "Conversation",
+    "you": "You",
+    "staff": "Support",
+    "reply": "Reply",
+    "replySubmit": "Send reply",
+    "replied": "Your reply is sent.",
+    "closedNote": "This request is closed. Replying opens it again.",
+    "tooOld": "This request was closed more than 30 days ago. Open a new request if you still need help.",
+    "close": "Close request",
+    "closeNote": "Close it if your question is answered. You can still reply to it for 30 days.",
+    "closed": "The request is closed."
+  },
+  "help": {
+    "title": "Help centre",
+    "intro": "Answers to common questions about your account, deposits and withdrawals.",
+    "search": "Search the help centre",
+    "searchSubmit": "Search",
+    "topics": "Topics",
+    "all": "All topics",
+    "results": "{count, plural, =0 {No articles match.} one {# article matches.} other {# articles match.}}",
+    "empty": "No articles are published yet.",
+    "topic": {
+      "ACCOUNT": "Your account",
+      "IDENTITY": "Identity verification",
+      "DEPOSITS": "Deposits",
+      "WITHDRAWALS": "Withdrawals",
+      "SECURITY": "Security",
+      "DOCUMENTS": "Documents"
+    },
+    "published": "Published {date}",
+    "back": "Back to the help centre",
+    "contact": "Still need help?",
+    "contactBody": "Customers who are signed in can send us a support request.",
+    "contactLink": "Send a support request"
+  },
+  "academy": {
+    "title": "Academy",
+    "intro": "Plain explanations of cryptocurrencies, wallets and the risks involved.",
+    "search": "Search the academy",
+    "searchSubmit": "Search",
+    "topics": "Topics",
+    "all": "All topics",
+    "results": "{count, plural, =0 {No articles match.} one {# article matches.} other {# articles match.}}",
+    "empty": "No articles are published yet.",
+    "topic": {
+      "BEGINNER": "Getting started",
+      "BITCOIN": "Bitcoin",
+      "ETHEREUM": "Ethereum",
+      "WALLETS": "Wallets",
+      "BLOCKCHAIN": "Blockchain",
+      "RISK": "Risk",
+      "SECURITY": "Staying safe"
+    },
+    "published": "Published {date}",
+    "back": "Back to the academy",
+    "notAdvice": "This article is general education, not financial advice."
   }
 }

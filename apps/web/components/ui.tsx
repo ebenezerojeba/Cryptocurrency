@@ -76,7 +76,13 @@ export async function PublicPage({ children, wide = false }: { children: ReactNo
       </a>
       <header className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-1 px-5 py-4">
         <Wordmark />
-        <nav aria-label={t("nav.account")} className="flex items-center gap-4">
+        <nav aria-label={t("nav.account")} className="flex flex-wrap items-center gap-x-4">
+          <Link href="/help" className="inline-flex min-h-11 items-center">
+            {t("nav.help")}
+          </Link>
+          <Link href="/academy" className="inline-flex min-h-11 items-center">
+            {t("nav.academy")}
+          </Link>
           <Link href="/login" className="inline-flex min-h-11 items-center font-medium">
             {t("nav.signIn")}
           </Link>

@@ -394,8 +394,51 @@ export const requestNotSent = async (_: FormState, f: FormData): Promise<FormSta
 export const resolveAlert = async (_: FormState, f: FormData): Promise<FormState> =>
   attempt(f, "Alert closed.", (t) => services().admin.resolveAlert(t, text(f, "id"), text(f, "note")));
 export const requestAnnouncement = async (_: FormState, f: FormData): Promise<FormState> =>
-  ask(f, "ANNOUNCEMENT", { kind: text(f, "kind"), title: text(f, "title"), body: text(f, "body") });
+  ask(f, "ANNOUNCEMENT", {
+    kind: text(f, "kind"),
+    title: text(f, "title"),
+    body: text(f, "body"),
+    countries: text(f, "countries")
+      .toUpperCase()
+      .split(/[\s,]+/)
+      .filter(Boolean),
+  });
 export const retractAnnouncement = async (_: FormState, f: FormData): Promise<FormState> =>
   attempt(f, "Taken back. Customers no longer see it on the site.", (t) =>
     services().admin.retractAnnouncement(t, text(f, "id"), text(f, "reason")),
+  );
+
+// ---------- support desk ----------
+
+export const takeTicket = async (_: FormState, f: FormData): Promise<FormState> =>
+  attempt(f, "Assigned to you.", (t) => services().admin.takeTicket(t, text(f, "id")));
+export const answerTicket = async (_: FormState, f: FormData): Promise<FormState> => {
+  const internal = text(f, "internal") === "yes";
+  return attempt(
+    f,
+    internal ? "Note saved. Only staff can see it." : "Sent. The customer was emailed that there is a reply.",
+    (t) => services().admin.answerTicket(t, text(f, "id"), text(f, "body").replace(/\r\n?/g, "\n"), internal),
+  );
+};
+export const setTicketStatus = async (_: FormState, f: FormData): Promise<FormState> =>
+  attempt(f, text(f, "status") === "CLOSED" ? "Closed." : "Opened again.", (t) =>
+    services().admin.setTicketStatus(t, text(f, "id"), text(f, "status")),
+  );
+
+// ---------- help centre and academy ----------
+
+export const requestArticle = async (_: FormState, f: FormData): Promise<FormState> => {
+  const [section = "", topic = ""] = text(f, "place").split("/");
+  return ask(f, "ARTICLE_PUBLISH", {
+    section,
+    topic,
+    slug: text(f, "slug"),
+    title: text(f, "title"),
+    summary: text(f, "summary"),
+    body: text(f, "body").replace(/\r\n?/g, "\n"),
+  });
+};
+export const retractArticle = async (_: FormState, f: FormData): Promise<FormState> =>
+  attempt(f, "Taken back. It is no longer on the site.", (t) =>
+    services().admin.retractArticle(t, text(f, "id"), text(f, "reason")),
   );

@@ -34,6 +34,7 @@ const TITLES: Record<string, string> = {
   EXECUTION_LIMIT: "Change the hourly sending limit",
   EXECUTION_NOT_SENT: "Record that a withdrawal was NOT sent",
   ANNOUNCEMENT: "Publish an announcement",
+  ARTICLE_PUBLISH: "Publish a help or academy article",
   LAUNCH_ITEM: "Record launch evidence",
   LEDGER_REVERSAL: "Reverse an orphaned deposit",
 };

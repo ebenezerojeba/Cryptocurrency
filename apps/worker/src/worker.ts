@@ -120,6 +120,7 @@ export function jobsFor(pool: pg.Pool, c: WorkerConfig): Job[] {
       if (rows[0].n) throw new Error(`${rows[0].n} reviews are overdue`);
     },
   });
+  jobs.push({ name: "support", everyMs: 60 * MINUTE, run: () => pool.query("select support_housekeeping()") });
   jobs.push({
     name: "withdrawal-completion",
     everyMs: 3_000,

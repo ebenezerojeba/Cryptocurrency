@@ -121,6 +121,7 @@ const APP_PAGES = [
   "/identity",
   "/documents",
   "/documents?error=UNVERIFIED",
+  "/support",
   "/notifications",
   "/notifications?category=SECURITY",
   "/profile",
@@ -454,6 +455,9 @@ for (const theme of ["light", "dark"] as const) {
       "/resend",
       "/forgot",
       "/reset-password#token=x",
+      "/help",
+      "/help?q=nothing-matches-this",
+      "/academy",
       "/no-such-page",
     ]) {
       await page.goto(path);

@@ -63,7 +63,8 @@ export type ApprovalKind =
   | "WITHDRAWALS_RESUME_ALL"
   | "EXECUTION_NOT_SENT"
   | "EXECUTION_LIMIT"
-  | "ANNOUNCEMENT";
+  | "ANNOUNCEMENT"
+  | "ARTICLE_PUBLISH";
 
 const CODES =
   /^(UNAUTHENTICATED|FORBIDDEN|REAUTH_REQUIRED|INVALID_TOKEN|INVALID_INPUT|NOT_FOUND|NOT_PENDING|SELF_APPROVAL|REQUESTER_INELIGIBLE|APPROVAL_REQUIRED|STALE|KYC_INCOMPLETE|CONFLICTING_ROLES|LAST_SUPER_ADMINS|SANDBOX_ON_REAL_NETWORK|ALREADY_PAUSED|TOO_EARLY|SEEN_ON_CHAIN|OBSERVERS_BEHIND)\b/;
@@ -582,6 +583,70 @@ export function createAdmin({ pool, encryptionKey, origin, issuer, now = Date.no
     await call("report_export_begin($1, $2, $3, $4)", [hashToken(token), kind, p.from, p.to], token, "report_export");
     return exportCsv(pool, kind as ExportKind, p);
   }
+  // ---------- support desk ----------
+  const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+  const like = (q: string) => `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+  /** Security requests first, then whoever has waited longest. Closed ones newest first. */
+  async function tickets(token: string, view: string, q = "") {
+    const me = await call<string>(
+      "admin_require($1, 'support.read', false)",
+      [hashToken(token)],
+      token,
+      "support.read",
+    );
+    const v = ["OPEN", "ANSWERED", "CLOSED", "MINE"].includes(view) ? view : "OPEN";
+    const text = q.trim().slice(0, 100);
+    const { rows } = await pool.query(
+      `select t.id, t.number, t.category, t.subject, t.status, t.created_at, t.updated_at, u.email, a.email as assigned_email
+       from support_tickets t join users u on u.id = t.user_id left join admin_users a on a.id = t.assigned_to
+       where case when $1 = 'MINE' then t.assigned_to = $2 and t.status <> 'CLOSED' else t.status = $1 end
+         and ($3 = '' or u.email ilike $4 or t.subject ilike $4 or t.number::text = $3)
+       order by case when $1 = 'CLOSED' then 0 else (t.category = 'SECURITY')::int end desc,
+         case when $1 = 'CLOSED' then -extract(epoch from t.updated_at) else extract(epoch from t.updated_at) end
+       limit 200`,
+      [v, me, text, like(text)],
+    );
+    return rows;
+  }
+  /** null when there is no such request. */
+  async function ticket(token: string, id: string) {
+    await call("admin_require($1, 'support.read', false)", [hashToken(token)], token, "support.read");
+    if (!UUID.test(id)) return null;
+    const [t] = (
+      await pool.query(
+        `select t.*, u.email, u.status as user_status, p.first_name, p.last_name, p.country, a.email as assigned_email
+         from support_tickets t join users u on u.id = t.user_id left join user_profiles p on p.user_id = u.id
+         left join admin_users a on a.id = t.assigned_to where t.id = $1`,
+        [id],
+      )
+    ).rows;
+    if (!t) return null;
+    const { rows: messages } = await pool.query(
+      `select m.id, m.created_at, m.internal, m.body, a.email as admin_email from support_messages m
+       left join admin_users a on a.id = m.admin_id where m.ticket_id = $1 order by m.created_at, m.id`,
+      [id],
+    );
+    return { ...t, messages };
+  }
+  /** Whether the administrator confirmed with 2FA recently enough to act without being asked again. */
+  async function fresh(token: string): Promise<boolean> {
+    try {
+      await pool.query("select admin_require($1, null, true)", [hashToken(token)]);
+      return true;
+    } catch (e) {
+      const error = translate(e);
+      if (error instanceof AdminError && error.code === "REAUTH_REQUIRED") return false;
+      throw error;
+    }
+  }
+  const articles = (token: string) =>
+    read(
+      token,
+      "content.manage",
+      `select a.id, a.section, a.topic, a.slug, a.locale, a.title, a.summary, a.published_at, a.superseded_at,
+              a.retracted_at, r.email as retracted_by_email
+       from articles a left join admin_users r on r.id = a.retracted_by order by a.published_at desc limit 300`,
+    );
   const listAdmins = (token: string) =>
     read(
       token,
@@ -658,6 +723,14 @@ export function createAdmin({ pool, encryptionKey, origin, issuer, now = Date.no
     exportReport,
     resolveAlert: action<[alertId: string, note: string], void>("security_alert_resolve", 2),
     retractAnnouncement: action<[id: string, reason: string], void>("announcement_retract", 2),
+    tickets,
+    ticket,
+    fresh,
+    takeTicket: action<[id: string], void>("ticket_take", 1),
+    answerTicket: action<[id: string, body: string, internal: boolean], void>("ticket_answer", 3),
+    setTicketStatus: action<[id: string, status: string], void>("ticket_set_status", 2),
+    articles,
+    retractArticle: action<[id: string, reason: string], void>("article_retract", 2),
   };
 }
 

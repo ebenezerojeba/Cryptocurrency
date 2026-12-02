@@ -17,6 +17,7 @@ const ITEMS = [
   ["/app/notifications", "notifications"],
   ["/app/profile", "profile"],
   ["/app/security", "security"],
+  ["/app/support", "support"],
 ] as const;
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {

@@ -420,8 +420,24 @@ describe("unauthorized actions, for every role", () => {
     ["LEGAL_PUBLISH", ["COMPLIANCE"], (t) => admin.requestApproval(t, "LEGAL_PUBLISH", {}, REASON)],
     ["KYC_APPROVE_FLAGGED", ["COMPLIANCE"], (t) => admin.requestApproval(t, "KYC_APPROVE_FLAGGED", {}, REASON)],
     ["LEDGER_REVERSAL", ["SUPER_ADMIN", "FINANCE"], (t) => admin.requestApproval(t, "LEDGER_REVERSAL", {}, REASON)],
+    ["tickets", ["SUPER_ADMIN", "COMPLIANCE", "SUPPORT"], (t) => admin.tickets(t, "OPEN")],
+    ["ticket", ["SUPER_ADMIN", "COMPLIANCE", "SUPPORT"], (t) => admin.ticket(t, id)],
+    ["takeTicket", ["SUPER_ADMIN", "SUPPORT"], (t) => admin.takeTicket(t, id)],
+    ["answerTicket", ["SUPER_ADMIN", "SUPPORT"], (t) => admin.answerTicket(t, id, "A reply", false)],
+    ["setTicketStatus", ["SUPER_ADMIN", "SUPPORT"], (t) => admin.setTicketStatus(t, id, "CLOSED")],
+    ["articles", ["SUPER_ADMIN", "COMPLIANCE", "CONTENT"], (t) => admin.articles(t)],
+    ["retractArticle", ["SUPER_ADMIN", "COMPLIANCE", "CONTENT"], (t) => admin.retractArticle(t, id, REASON)],
+    [
+      "ARTICLE_PUBLISH",
+      ["SUPER_ADMIN", "COMPLIANCE", "CONTENT"],
+      (t) => admin.requestApproval(t, "ARTICLE_PUBLISH", {}, REASON),
+    ],
   ];
   const READS = [
+    "tickets",
+    "ticket",
+    "takeTicket",
+    "articles",
     "report",
     "security",
     "announcements",
@@ -534,6 +550,8 @@ describe("dual approval", () => {
     expect((await admin.me(p.token)).permissions).toEqual([
       "controls.read",
       "deposits.read",
+      "support.read",
+      "support.reply",
       "users.read",
       "withdrawals.read",
     ]);

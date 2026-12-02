@@ -130,6 +130,8 @@ REQUESTED -> PENDING_REVIEW -> UNDER_REVIEW -> APPROVED -> PROCESSING -> BROADCA
 
 **Lock order, everywhere:** the withdrawal gate (7500), then rows, then the ledger (7001), then the audit chain (7002), always last. Breaking this order causes deadlocks.
 
+**Support and content.** A customer reaches their own tickets only through database functions that check the session; the customer site cannot read the ticket tables at all. Staff notes are stored beside replies and never returned to the customer, and staff are shown to customers only as "Support". Replies to customers and status changes need fresh 2FA; taking a ticket and internal notes do not. Help centre and academy articles, like announcements, are published by two people and taken back by one. A new version replaces the old in the same moment. The public site reads a view that holds only current versions.
+
 **Documents and reports.** packages/reports reads only the ledger and the records tied to it, inside one repeatable-read, read-only transaction, and refuses unless the latest scheduled verification is recent and clean. A statement must add up and equal the account balance. A receipt must match the ledger entry it is for. Staff exports are recorded in the audit log, with fresh 2FA, before anything is read.
 
 **Notifications.** Every message to a customer is a row in email_outbox. A trigger there writes the in-app copy in the same transaction and applies the customer's email preferences, which can only silence messages marked optional. One-time links are never copied. The in-app table has no foreign key to users on purpose: it would lock the customer's row after the audit lock.

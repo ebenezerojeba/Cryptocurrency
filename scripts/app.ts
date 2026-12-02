@@ -5,7 +5,7 @@ import { existsSync, realpathSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 const ALLOWED: Record<string, string[]> = {
-  web: ["APP_ENV", "DATABASE_URL_WEB", "FIELD_ENCRYPTION_KEY_WEB", "WEB_ORIGIN", "TRUSTED_PROXY_HOPS"],
+  web: ["APP_ENV", "DATABASE_URL_WEB", "FIELD_ENCRYPTION_KEY_WEB", "WEB_ORIGIN", "TRUSTED_PROXY_HOPS", "CHAT_URL"],
   admin: ["APP_ENV", "DATABASE_URL_ADMIN", "FIELD_ENCRYPTION_KEY_ADMIN", "ADMIN_ORIGIN", "TRUSTED_PROXY_HOPS"],
   worker: [
     "APP_ENV",

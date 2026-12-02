@@ -19,8 +19,8 @@ A phase is complete only when its exit tests pass. Every phase also runs lint, t
 | 9b | Real custody provider and its testnet; treasury transfers (fees to the company vault, principal to strategies) | Testnet end to end; two people for every transfer | Blocked on D2 |
 | 10a | Email and in-app notifications, preferences, announcements, security centre, security and service monitoring | Each listed event fires once | Done |
 | 10b | Financial reports, exports, receipts, statements (PDF and CSV), scheduled ledger verification | Documents match the ledger | Done |
-| 10c | Support tickets, chat adapter, help centre, academy, announcements, content administration | Ticket access isolation; administrator actions logged | Next |
-| 10d | Referrals, loyalty, transparency centre | Self-referral blocked; rewards only from operating funds; no unevidenced claim can be published | |
+| 10c | Support tickets, chat adapter, help centre, academy, announcements, content administration | Ticket access isolation; administrator actions logged | Done |
+| 10d | Referrals, loyalty, transparency centre | Self-referral blocked; rewards only from operating funds; no unevidenced claim can be published | Next |
 | 11 | Full regression, security review, load and failure tests, dependency audit | No open high-severity findings | |
 | 12 | Deployment, runbooks, backup and restore, incident response, launch checklist | Restore drill; launch gate blocks when an item is missing | |
 
@@ -58,7 +58,7 @@ Nothing here is needed for Phase 2a except values generated locally. Each servic
 | `CUSTODY_READ_API_KEY`, `CUSTODY_WEBHOOK_PUBLIC_KEY` | worker | 4 | Custody provider (D2) |
 | `CUSTODY_SIGN_API_KEY`, `CUSTODY_SIGN_SECRET_REF` | signer only | 9 | Custody provider; reference to a KMS or HSM secret |
 | `ANCHOR_STORAGE_*` | worker | 2a local, 12 live | Write-once object storage |
-| `CHAT_WIDGET_ID` | web | 10c | Chat provider |
+| `CHAT_URL` (optional, https) | web | 10c | The chat provider's hosted chat page. Unset means no chat link |
 
 ## Local machine notes (inspected 2026-11-30)
 
@@ -114,6 +114,18 @@ Nothing here is needed for Phase 2a except values generated locally. Each servic
 - A database owner can change the environment marker or bypass the gate. Restrict that login in production (Phase 12).
 - A deposit address stays assigned forever, but is hidden while deposits are paused or the customer is not eligible. Coins sent to it then are handled in Phase 5.
 - One malformed-signature guard (the recovery byte) could not be shown to matter on its own: the library rejects the same inputs.
+
+### Added in Phase 10c
+
+- **Live chat is a link, not a widget.** `CHAT_URL` opens the provider's hosted chat in a new tab. No provider script runs in the site and nothing about the customer is passed on, so the chat cannot see who is signed in. Choosing the provider is open, like the other providers.
+- **Restricted customers cannot sign in, so they cannot open a request.** They need a support email address, which needs the brand domain (D5).
+- Help and academy articles are written as drafts with the platform and published only by two people. Review each draft against the service, and the academy against each country's financial-promotion rules (D3), before requesting it. Articles are in English only.
+- Article text is plain: headings, paragraphs and lists. No links, images or tables.
+- Search is a simple text match, not ranked.
+- Support staff see each customer's email, name and country. Ticket views are not audited; replies, notes, assignments and status changes are.
+- Replies are not emailed in full, by design. A customer must sign in to read them.
+- Priority support by loyalty level waits for Phase 10d. Security requests come first today.
+- Announcements can target countries of residence. Other targeting (by asset or language) is not built.
 
 ### Added in Phase 10b
 

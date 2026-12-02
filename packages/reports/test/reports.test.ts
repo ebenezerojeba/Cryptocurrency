@@ -107,9 +107,14 @@ async function withdrawal(c: Customer, u: Unit, amount: bigint, fee: bigint, sta
   const txid = hex32();
   const id = randomUUID();
   const net = (amount - fee).toString();
+  // A real saved address: other test files pause whole countries, which updates these rows.
+  const saved = await one(
+    "insert into withdrawal_addresses(user_id,network_id,address,address_key,label) values ($1,$2,$3,lower($3),'Test') returning id",
+    [c.id, u.network, address],
+  );
   await raw(
-    "insert into withdrawals(id,user_id,asset_network_id,address_id,address,amount,fee,net,request_key,hold_id,status,risks,approvals_needed) values ($1,$2,$3,gen_random_uuid(),$4,$5,$6,$7,$8,$9,$10,'{}',1)",
-    [id, c.id, u.pair, address, amount.toString(), fee.toString(), net, randomUUID(), h, status],
+    "insert into withdrawals(id,user_id,asset_network_id,address_id,address,amount,fee,net,request_key,hold_id,status,risks,approvals_needed) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'{}',1)",
+    [id, c.id, u.pair, saved.id, address, amount.toString(), fee.toString(), net, randomUUID(), h, status],
   );
   if (status !== "COMPLETED") return { id, txid, address };
   await raw(
@@ -304,7 +309,7 @@ describe("statements", () => {
     const [c, other] = [await customer(), await customer()];
     const [u, v] = [await unit(), await unit()];
     const d = await deposit(c, u, 1000n);
-    await deposit(other, u, 777n);
+    const theirs = await deposit(other, u, 777n);
     await deposit(c, v, 5n);
     await hold(c, u, 100n);
     const released = await hold(c, u, 50n);
@@ -329,7 +334,9 @@ describe("statements", () => {
       { available: 700n, reserved: 100n },
     ]);
     expect(s.units.map((x) => x.symbol).sort()).toEqual([u.symbol, v.symbol].sort());
-    expect(JSON.stringify(s, (_, x) => (typeof x === "bigint" ? `${x}` : x))).not.toContain("777");
+    // By the other customer's transaction: a bare amount can appear by chance inside a random ID.
+    expect(JSON.stringify(s, (_, x) => (typeof x === "bigint" ? `${x}` : x))).not.toContain(theirs.txid);
+    expect(s.units.flatMap((x) => x.lines.map((l) => l.available))).not.toContain(777n);
   });
   it("opening and closing balances follow the period, to the moment, in UTC", async () => {
     const c = await customer();

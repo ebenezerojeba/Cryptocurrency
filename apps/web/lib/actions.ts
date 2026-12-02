@@ -3,6 +3,7 @@
 // Server actions accept only POST with a matching Origin header, which Next.js enforces (CSRF).
 import { AuthError, type SignedIn } from "@platform/auth";
 import { hashToken } from "@platform/auth/crypto";
+import { closeTicket, openTicket, replyTicket } from "@platform/support";
 import type { FormState } from "@platform/ui/forms";
 import { beginWallet, completeWallet, removeWallet as removeConnection, WalletError } from "@platform/wallet";
 import { addAddress, cancelWithdrawal, removeAddress, requestWithdrawal, WithdrawalError } from "@platform/withdrawals";
@@ -323,6 +324,52 @@ export async function cancelRequest(_: FormState, form: FormData): Promise<FormS
     await cancelWithdrawal(services().pool, await getCookie("session"), text(form, "id"));
     revalidatePath("/app/withdrawals");
     return { ok: (await getTranslations("withdrawals"))("cancelled") };
+  });
+}
+
+// ---------- support ----------
+
+const SUPPORT_ERRORS = ["UNAUTHENTICATED", "NOT_FOUND", "INVALID_INPUT", "TOO_MANY_TICKETS", "TICKET_CLOSED"];
+/** Checked by code, not class: a class from another bundle is not the same class. */
+async function supportAttempt(run: () => Promise<FormState>): Promise<FormState> {
+  try {
+    return await run();
+  } catch (e) {
+    const { code, field } = e as { code?: string; field?: string };
+    if (!(e instanceof Error) || !code || !SUPPORT_ERRORS.includes(code)) throw e;
+    if (code === "UNAUTHENTICATED") redirect("/login");
+    const t = await getTranslations("errors");
+    if (code === "INVALID_INPUT" && field && t.has(`field.${field}`))
+      return { error: t(`field.${field}` as "field.email") };
+    return { error: t(code as "INVALID_INPUT") };
+  }
+}
+export async function openSupportRequest(_: FormState, form: FormData): Promise<FormState> {
+  let id = "";
+  const result = await supportAttempt(async () => {
+    id = await openTicket(services().pool, await getCookie("session"), {
+      category: text(form, "category"),
+      subject: text(form, "subject"),
+      body: text(form, "body"),
+    });
+    return {};
+  });
+  if (!id) return result;
+  revalidatePath("/app/support");
+  redirect(`/app/support/${id}`);
+}
+export async function replySupportRequest(_: FormState, form: FormData): Promise<FormState> {
+  return supportAttempt(async () => {
+    await replyTicket(services().pool, await getCookie("session"), text(form, "id"), text(form, "body"));
+    revalidatePath(`/app/support/${text(form, "id")}`);
+    return { ok: (await getTranslations("support"))("replied") };
+  });
+}
+export async function closeSupportRequest(_: FormState, form: FormData): Promise<FormState> {
+  return supportAttempt(async () => {
+    await closeTicket(services().pool, await getCookie("session"), text(form, "id"));
+    revalidatePath(`/app/support/${text(form, "id")}`);
+    return { ok: (await getTranslations("support"))("closed") };
   });
 }
 

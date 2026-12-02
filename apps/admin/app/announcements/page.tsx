@@ -1,5 +1,5 @@
 import { ActionForm } from "@platform/ui/forms";
-import { AdminPage, Area, Field, Panel, Select, when } from "@/components/ui";
+import { AdminPage, Area, country, Field, Panel, Select, when } from "@/components/ui";
 import { requestAnnouncement, retractAnnouncement } from "@/lib/actions";
 import { requireAdmin, services } from "@/lib/session";
 
@@ -25,6 +25,11 @@ export default async function Announcements() {
           />
           <Field label="Title" name="title" minLength={5} maxLength={120} required />
           <Area label="Message" name="body" rows={6} />
+          <Field
+            label="Countries (optional)"
+            name="countries"
+            hint="Two-letter codes of the countries where customers live, separated by spaces, such as GB IE. Leave empty for every country."
+          />
           <Area label="Reason" name="reason" />
         </ActionForm>
       </section>
@@ -36,7 +41,8 @@ export default async function Announcements() {
             <h3 className="font-semibold wrap-anywhere">{a.title}</h3>
             <p className="whitespace-pre-wrap wrap-anywhere">{a.body}</p>
             <p className="text-muted">
-              {a.kind === "MAINTENANCE" ? "Maintenance" : "Announcement"}, published {when(a.published_at)}.{" "}
+              {a.kind === "MAINTENANCE" ? "Maintenance" : "Announcement"}, published {when(a.published_at)}, for{" "}
+              {a.countries ? a.countries.map(country).join(", ") : "every country"}.{" "}
               {a.delivered_at
                 ? `Delivered ${when(a.delivered_at)}.`
                 : a.retracted_at
