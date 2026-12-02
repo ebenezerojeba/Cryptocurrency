@@ -7,6 +7,7 @@ export default {
     "@platform/ledger",
     "@platform/reports",
     "@platform/support",
+    "@platform/transparency",
     "@platform/http",
     "@platform/ui",
   ],

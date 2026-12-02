@@ -122,6 +122,7 @@ const APP_PAGES = [
   "/documents",
   "/documents?error=UNVERIFIED",
   "/support",
+  "/membership",
   "/notifications",
   "/notifications?category=SECURITY",
   "/profile",
@@ -458,6 +459,7 @@ for (const theme of ["light", "dark"] as const) {
       "/help",
       "/help?q=nothing-matches-this",
       "/academy",
+      "/transparency",
       "/no-such-page",
     ]) {
       await page.goto(path);

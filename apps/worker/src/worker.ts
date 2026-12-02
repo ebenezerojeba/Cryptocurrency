@@ -4,6 +4,7 @@ import { type KycProvider, pollKyc, processWebhooks, receiveWebhook, sandboxKyc 
 import { type AppEnv, checkEnvironment, need, readAppEnv } from "@platform/http";
 import { refreshFx, refreshPrices, snapshotPortfolios } from "@platform/market";
 import { captureToFolder, deliverPending, type Send, smtp } from "@platform/notifications";
+import { checkReports } from "@platform/transparency";
 import { type CustodyProvider, issueAddresses, sandboxCustody } from "@platform/wallet";
 import { type AddressScreener, completeWithdrawals, sandboxScreener, screenWithdrawals } from "@platform/withdrawals";
 import pg from "pg";
@@ -121,6 +122,14 @@ export function jobsFor(pool: pg.Pool, c: WorkerConfig): Job[] {
     },
   });
   jobs.push({ name: "support", everyMs: 60 * MINUTE, run: () => pool.query("select support_housekeeping()") });
+  jobs.push({
+    name: "transparency",
+    everyMs: 10 * MINUTE,
+    run: async () => {
+      const failed = await checkReports(pool);
+      if (failed) throw new Error(`${failed} transparency documents no longer match and were withdrawn`);
+    },
+  });
   jobs.push({
     name: "withdrawal-completion",
     everyMs: 3_000,

@@ -133,6 +133,8 @@ const NAV = [
   ["/countries", "Countries", "jurisdictions.manage"],
   ["/announcements", "Announcements", "announcements.manage"],
   ["/content", "Help centre and academy", "content.manage"],
+  ["/transparency", "Transparency reports", "transparency.manage"],
+  ["/loyalty", "Membership levels", "loyalty.manage"],
   ["/legal", "Legal documents", "legal.manage"],
   ["/admins", "Administrators", "admins.manage"],
   ["/launch", "Launch gate", "launch.manage"],

@@ -96,6 +96,9 @@ export async function PublicPage({ children, wide = false }: { children: ReactNo
       </main>
       <footer className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-8 text-sm text-muted">
         <p>{t("home.preview")}</p>
+        <Link href="/transparency" className="inline-flex min-h-11 items-center underline">
+          {t("nav.transparency")}
+        </Link>
         <ThemeSwitch />
       </footer>
     </>

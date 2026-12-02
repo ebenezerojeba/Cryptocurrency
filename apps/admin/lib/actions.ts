@@ -442,3 +442,42 @@ export const retractArticle = async (_: FormState, f: FormData): Promise<FormSta
   attempt(f, "Taken back. It is no longer on the site.", (t) =>
     services().admin.retractArticle(t, text(f, "id"), text(f, "reason")),
   );
+
+// ---------- transparency and membership ----------
+
+export const requestTransparency = async (_: FormState, f: FormData): Promise<FormState> =>
+  ask(f, "TRANSPARENCY_PUBLISH", {
+    kind: text(f, "kind"),
+    title: text(f, "title"),
+    issuer: text(f, "issuer"),
+    summary: text(f, "summary"),
+    periodEnd: text(f, "periodEnd"),
+    url: text(f, "url"),
+    sha256: text(f, "sha256").toLowerCase(),
+  });
+export const retractTransparency = async (_: FormState, f: FormData): Promise<FormState> =>
+  attempt(f, "Taken back. It is no longer on the public page.", (t) =>
+    services().admin.retractTransparency(t, text(f, "id"), text(f, "reason")),
+  );
+/** Levels from Bronze up, without gaps. A level marked unused after a used one is refused by the database. */
+export const requestLoyalty = async (_: FormState, f: FormData): Promise<FormState> => {
+  const levels: Record<string, unknown>[] = [];
+  let gap = false;
+  for (const level of ["BRONZE", "SILVER", "GOLD", "PLATINUM"]) {
+    if (text(f, `${level}.use`) !== "yes") {
+      gap = true;
+      continue;
+    }
+    levels.push({
+      level: gap ? "" : level,
+      minDays: Number(text(f, `${level}.minDays`)),
+      minDeposits: Number(text(f, `${level}.minDeposits`)),
+      prioritySupport: text(f, `${level}.priority`) === "yes",
+      benefits: text(f, `${level}.benefits`)
+        .split("|")
+        .map((b) => b.trim())
+        .filter(Boolean),
+    });
+  }
+  return ask(f, "LOYALTY_LEVELS", { levels });
+};

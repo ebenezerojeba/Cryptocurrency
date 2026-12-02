@@ -112,6 +112,8 @@ const PAGES: [string, string, string | null][] = [
   ["/launch", "Launch gate", "launch.manage"],
   ["/announcements", "Announcements", "announcements.manage"],
   ["/content", "Help centre and academy", "content.manage"],
+  ["/transparency", "Transparency reports", "transparency.manage"],
+  ["/loyalty", "Membership levels", "loyalty.manage"],
   ["/legal", "Legal documents", "legal.manage"],
   ["/admins", "Administrators", "admins.manage"],
   ["/audit", "Audit log", "audit.read"],

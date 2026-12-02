@@ -64,7 +64,9 @@ export type ApprovalKind =
   | "EXECUTION_NOT_SENT"
   | "EXECUTION_LIMIT"
   | "ANNOUNCEMENT"
-  | "ARTICLE_PUBLISH";
+  | "ARTICLE_PUBLISH"
+  | "TRANSPARENCY_PUBLISH"
+  | "LOYALTY_LEVELS";
 
 const CODES =
   /^(UNAUTHENTICATED|FORBIDDEN|REAUTH_REQUIRED|INVALID_TOKEN|INVALID_INPUT|NOT_FOUND|NOT_PENDING|SELF_APPROVAL|REQUESTER_INELIGIBLE|APPROVAL_REQUIRED|STALE|KYC_INCOMPLETE|CONFLICTING_ROLES|LAST_SUPER_ADMINS|SANDBOX_ON_REAL_NETWORK|ALREADY_PAUSED|TOO_EARLY|SEEN_ON_CHAIN|OBSERVERS_BEHIND)\b/;
@@ -602,6 +604,8 @@ export function createAdmin({ pool, encryptionKey, origin, issuer, now = Date.no
        where case when $1 = 'MINE' then t.assigned_to = $2 and t.status <> 'CLOSED' else t.status = $1 end
          and ($3 = '' or u.email ilike $4 or t.subject ilike $4 or t.number::text = $3)
        order by case when $1 = 'CLOSED' then 0 else (t.category = 'SECURITY')::int end desc,
+         case when $1 = 'CLOSED' then false else coalesce((select l.priority_support from loyalty_levels l
+           where l.level = loyalty_level(t.user_id)), false) end desc,
          case when $1 = 'CLOSED' then -extract(epoch from t.updated_at) else extract(epoch from t.updated_at) end
        limit 200`,
       [v, me, text, like(text)],
@@ -646,6 +650,20 @@ export function createAdmin({ pool, encryptionKey, origin, issuer, now = Date.no
       `select a.id, a.section, a.topic, a.slug, a.locale, a.title, a.summary, a.published_at, a.superseded_at,
               a.retracted_at, r.email as retracted_by_email
        from articles a left join admin_users r on r.id = a.retracted_by order by a.published_at desc limit 300`,
+    );
+  const transparencyReports = (token: string) =>
+    read(
+      token,
+      "transparency.manage",
+      `select id, kind, title, issuer, period_end::text, document_url, encode(document_sha256, 'hex') as document_sha256,
+              published_at, checked_at, verified_at, failed_at, failure, retracted_at
+       from transparency_reports order by published_at desc limit 100`,
+    );
+  const loyaltyLevels = (token: string) =>
+    read(
+      token,
+      "loyalty.manage",
+      "select level, min_days, min_deposits, priority_support, benefits from loyalty_levels order by rank",
     );
   const listAdmins = (token: string) =>
     read(
@@ -731,6 +749,9 @@ export function createAdmin({ pool, encryptionKey, origin, issuer, now = Date.no
     setTicketStatus: action<[id: string, status: string], void>("ticket_set_status", 2),
     articles,
     retractArticle: action<[id: string, reason: string], void>("article_retract", 2),
+    transparencyReports,
+    retractTransparency: action<[id: string, reason: string], void>("transparency_retract", 2),
+    loyaltyLevels,
   };
 }
 

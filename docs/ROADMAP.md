@@ -20,7 +20,8 @@ A phase is complete only when its exit tests pass. Every phase also runs lint, t
 | 10a | Email and in-app notifications, preferences, announcements, security centre, security and service monitoring | Each listed event fires once | Done |
 | 10b | Financial reports, exports, receipts, statements (PDF and CSV), scheduled ledger verification | Documents match the ledger | Done |
 | 10c | Support tickets, chat adapter, help centre, academy, announcements, content administration | Ticket access isolation; administrator actions logged | Done |
-| 10d | Referrals, loyalty, transparency centre | Self-referral blocked; rewards only from operating funds; no unevidenced claim can be published | Next |
+| 10d | Transparency centre, membership levels | No unevidenced claim can be published; no level implies returns | Done |
+| 10e | Referrals: codes, dashboard, fraud checks, rewards from a funded reward account | Self-referral blocked; rewards only from operating funds | Next |
 | 11 | Full regression, security review, load and failure tests, dependency audit | No open high-severity findings | |
 | 12 | Deployment, runbooks, backup and restore, incident response, launch checklist | Restore drill; launch gate blocks when an item is missing | |
 
@@ -114,6 +115,17 @@ Nothing here is needed for Phase 2a except values generated locally. Each servic
 - A database owner can change the environment marker or bypass the gate. Restrict that login in production (Phase 12).
 - A deposit address stays assigned forever, but is hidden while deposits are paused or the customer is not eligible. Coins sent to it then are handled in Phase 5.
 - One malformed-signature guard (the recovery byte) could not be shown to matter on its own: the library rejects the same inputs.
+
+### Added in Phase 10d
+
+- **A transparency report is only as good as its issuer.** The platform proves that the document shown is the one approved and unchanged since, not that its contents are true or that the issuer is independent. Staff must check the issuer before requesting.
+- Reports are checked by downloading them from the worker. A publisher that blocks automated downloads cannot be used; the report stays hidden and is withdrawn after 7 days.
+- The download refuses private addresses, but checks the address before connecting. A publisher whose name changes address in between could slip through; the worker should run with no access to internal services (Phase 12).
+- The public page lists custody by provider name as recorded. Proof of reserves computed by the platform itself is not built: it needs a real custody provider (D2).
+- Availability shows only incidents found by the platform's own monitoring. It does not cover outages of the whole site, which need outside monitoring (Phase 12).
+- Membership levels count time since identity verification and credited deposits only. Levels are off until two people set them. Benefits are free text checked against a list of words; the list cannot catch every way of implying a return, so the approver must read them.
+- Reduced fees by level are not built. Fees need a decision first (D6), and are fixed per withdrawal policy today.
+- Priority support only reorders the support queue. There is no promised response time.
 
 ### Added in Phase 10c
 

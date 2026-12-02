@@ -427,6 +427,15 @@ describe("unauthorized actions, for every role", () => {
     ["setTicketStatus", ["SUPER_ADMIN", "SUPPORT"], (t) => admin.setTicketStatus(t, id, "CLOSED")],
     ["articles", ["SUPER_ADMIN", "COMPLIANCE", "CONTENT"], (t) => admin.articles(t)],
     ["retractArticle", ["SUPER_ADMIN", "COMPLIANCE", "CONTENT"], (t) => admin.retractArticle(t, id, REASON)],
+    ["transparencyReports", ["SUPER_ADMIN", "COMPLIANCE"], (t) => admin.transparencyReports(t)],
+    ["retractTransparency", ["SUPER_ADMIN", "COMPLIANCE"], (t) => admin.retractTransparency(t, id, REASON)],
+    [
+      "TRANSPARENCY_PUBLISH",
+      ["SUPER_ADMIN", "COMPLIANCE"],
+      (t) => admin.requestApproval(t, "TRANSPARENCY_PUBLISH", {}, REASON),
+    ],
+    ["loyaltyLevels", ["SUPER_ADMIN", "COMPLIANCE"], (t) => admin.loyaltyLevels(t)],
+    ["LOYALTY_LEVELS", ["SUPER_ADMIN", "COMPLIANCE"], (t) => admin.requestApproval(t, "LOYALTY_LEVELS", {}, REASON)],
     [
       "ARTICLE_PUBLISH",
       ["SUPER_ADMIN", "COMPLIANCE", "CONTENT"],
@@ -434,6 +443,8 @@ describe("unauthorized actions, for every role", () => {
     ],
   ];
   const READS = [
+    "transparencyReports",
+    "loyaltyLevels",
     "tickets",
     "ticket",
     "takeTicket",

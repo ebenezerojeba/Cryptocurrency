@@ -35,6 +35,8 @@ const TITLES: Record<string, string> = {
   EXECUTION_NOT_SENT: "Record that a withdrawal was NOT sent",
   ANNOUNCEMENT: "Publish an announcement",
   ARTICLE_PUBLISH: "Publish a help or academy article",
+  TRANSPARENCY_PUBLISH: "Publish a transparency report",
+  LOYALTY_LEVELS: "Change membership levels",
   LAUNCH_ITEM: "Record launch evidence",
   LEDGER_REVERSAL: "Reverse an orphaned deposit",
 };

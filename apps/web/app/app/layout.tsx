@@ -17,6 +17,7 @@ const ITEMS = [
   ["/app/notifications", "notifications"],
   ["/app/profile", "profile"],
   ["/app/security", "security"],
+  ["/app/membership", "membership"],
   ["/app/support", "support"],
 ] as const;
 

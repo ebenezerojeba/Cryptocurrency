@@ -7,6 +7,7 @@ export default createNextIntlPlugin("./i18n/request.ts")({
     "@platform/ledger",
     "@platform/reports",
     "@platform/support",
+    "@platform/transparency",
     "@platform/market",
     "@platform/wallet",
     "@platform/withdrawals",

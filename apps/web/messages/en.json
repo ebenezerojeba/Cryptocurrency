@@ -21,7 +21,9 @@
     "documents": "Documents",
     "support": "Support",
     "help": "Help",
-    "academy": "Academy"
+    "academy": "Academy",
+    "membership": "Membership",
+    "transparency": "Transparency"
   },
   "theme": {
     "label": "Theme",
@@ -607,5 +609,69 @@
     "published": "Published {date}",
     "back": "Back to the academy",
     "notAdvice": "This article is general education, not financial advice."
+  },
+  "transparency": {
+    "title": "Transparency",
+    "intro": "What we can show you about how customer assets are held, and how you can check it yourself. Nothing on this page is a claim we cannot back with a record or a document.",
+    "reportsTitle": "Independent reports",
+    "reportsIntro": "A report appears here only after our system has downloaded it from where it is published and confirmed that it is exactly the document our staff approved. It is checked again every day.",
+    "noReports": "No proof-of-reserves report, audit or security assessment has been published yet. We will not claim to have one until it can be checked here.",
+    "kind": {
+      "PROOF_OF_RESERVES": "Proof of reserves",
+      "AUDIT": "Independent audit",
+      "SECURITY_ASSESSMENT": "Security assessment"
+    },
+    "by": "By {issuer}, for the period ending {date}",
+    "open": "Open the document",
+    "fingerprint": "SHA-256 fingerprint:",
+    "checked": "Last checked {date} (UTC)",
+    "howToCheck": "To check a document yourself, download it and compute its SHA-256 fingerprint, for example with sha256sum on Linux or macOS, or certutil -hashfile on Windows. It must equal the fingerprint shown.",
+    "custodyTitle": "Custody",
+    "custodyIntro": "Customer coins and company coins are held in separate vaults. This is who holds the customer vault for each asset and network.",
+    "noAssets": "No assets are supported yet.",
+    "asset": "Asset",
+    "network": "Network",
+    "heldBy": "Held by",
+    "sandbox": "Test network only. No real coins are held.",
+    "noProvider": "No custody provider connected",
+    "protectionTitle": "How accounts are protected",
+    "p1": "Every withdrawal is reviewed by a person before it is sent. Large withdrawals need two independent approvals.",
+    "p2": "Balances are kept in a double-entry ledger that cannot be edited. The ledger is checked automatically every 30 minutes, and statements are made only from a ledger that passed its latest check.",
+    "p3": "Important changes, such as supporting a new asset or opening a country, need two members of staff. Every change staff make is recorded.",
+    "p4": "Withdrawals are paused automatically for 24 hours after a change to your password or two-factor authentication.",
+    "p5": "This site never asks for, or stores, private keys or recovery phrases.",
+    "availabilityTitle": "Service availability",
+    "allWorking": "All services are working.",
+    "disrupted": "Some services have been disrupted since {date} (UTC). We are working on it.",
+    "pastTitle": "Disruptions in the last 90 days:",
+    "past": "From {from} to {to} (UTC)",
+    "availabilityNote": "Disruptions are recorded automatically by our monitoring, not written by hand.",
+    "risksTitle": "Risks",
+    "risks": "Cryptocurrencies can lose value quickly, and a transfer cannot be reversed once it is confirmed. Holding them with us does not protect you from price changes, and no deposit insurance scheme covers them.",
+    "risksLink": "Read about the risks in the academy"
+  },
+  "membership": {
+    "title": "Membership",
+    "never": "Membership levels never change what an investment earns, and no level promises any return.",
+    "off": "Membership levels are not available yet.",
+    "yours": "Your level",
+    "none": "No level yet",
+    "verifyFirst": "Verify your identity to start.",
+    "progress": "Verified since {date}: {days, plural, one {# day} other {# days}}, with {deposits, plural, one {# credited deposit} other {# credited deposits}}.",
+    "next": "{level} needs {days, plural, one {# day} other {# days}} as a verified customer and {deposits, plural, one {# credited deposit} other {# credited deposits}}.",
+    "levels": "All levels",
+    "levelHeader": "Level",
+    "needs": "Needs",
+    "benefits": "Benefits",
+    "requirement": "{days, plural, one {# day} other {# days}} verified, {deposits, plural, one {# credited deposit} other {# credited deposits}}",
+    "priority": "Priority support: your requests are answered first, after urgent security requests.",
+    "noBenefits": "None yet",
+    "level": {
+      "BRONZE": "Bronze",
+      "SILVER": "Silver",
+      "GOLD": "Gold",
+      "PLATINUM": "Platinum"
+    },
+    "how": "Your level is worked out each time you open this page, from how long your identity has been verified and how many of your deposits were credited. It goes down if your verification lapses or your account is restricted."
   }
 }
