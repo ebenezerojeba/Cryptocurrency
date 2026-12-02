@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { checkPassword, decrypt, encrypt, hashPassword, hashToken, newToken } from "@platform/auth/crypto";
 import * as validate from "@platform/auth/validate";
+import { EXPORTS, type ExportKind, exportCsv, financialReport, type Period, ReportError } from "@platform/reports";
 import * as OTPAuth from "otpauth";
 import type pg from "pg";
 
@@ -566,6 +567,21 @@ export function createAdmin({ pool, encryptionKey, origin, issuer, now = Date.no
       `select n.*, r.email as retracted_by_email from announcements n left join admin_users r on r.id = n.retracted_by
        order by n.published_at desc limit 100`,
     );
+  /** null: the ledger was not verified recently, so there is nothing that may be shown. */
+  async function report(token: string, p: Period) {
+    const [check] = await read(token, "reports.read", "select * from ledger_checks order by id desc limit 1");
+    try {
+      return { check, report: await financialReport(pool, p) };
+    } catch (e) {
+      if (e instanceof ReportError && e.code === "UNVERIFIED") return { check, report: null };
+      throw e;
+    }
+  }
+  async function exportReport(token: string, kind: string, p: Period): Promise<Buffer> {
+    if (!(EXPORTS as readonly string[]).includes(kind)) throw new AdminError("INVALID_INPUT");
+    await call("report_export_begin($1, $2, $3, $4)", [hashToken(token), kind, p.from, p.to], token, "report_export");
+    return exportCsv(pool, kind as ExportKind, p);
+  }
   const listAdmins = (token: string) =>
     read(
       token,
@@ -638,6 +654,8 @@ export function createAdmin({ pool, encryptionKey, origin, issuer, now = Date.no
     listAdmins,
     security,
     announcements,
+    report,
+    exportReport,
     resolveAlert: action<[alertId: string, note: string], void>("security_alert_resolve", 2),
     retractAnnouncement: action<[id: string, reason: string], void>("announcement_retract", 2),
   };

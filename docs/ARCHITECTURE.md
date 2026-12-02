@@ -130,6 +130,8 @@ REQUESTED -> PENDING_REVIEW -> UNDER_REVIEW -> APPROVED -> PROCESSING -> BROADCA
 
 **Lock order, everywhere:** the withdrawal gate (7500), then rows, then the ledger (7001), then the audit chain (7002), always last. Breaking this order causes deadlocks.
 
+**Documents and reports.** packages/reports reads only the ledger and the records tied to it, inside one repeatable-read, read-only transaction, and refuses unless the latest scheduled verification is recent and clean. A statement must add up and equal the account balance. A receipt must match the ledger entry it is for. Staff exports are recorded in the audit log, with fresh 2FA, before anything is read.
+
 **Notifications.** Every message to a customer is a row in email_outbox. A trigger there writes the in-app copy in the same transaction and applies the customer's email preferences, which can only silence messages marked optional. One-time links are never copied. The in-app table has no foreign key to users on purpose: it would lock the customer's row after the audit lock.
 
 **Sending.** Only apps/signer can ask for coins to be sent. Its database login reads no table and has six functions: take one approved withdrawal, record the decision to send, refuse, report, list what is unresolved, and give up what was never submitted. The decision to send is stored before the provider is contacted, so a crash at any point can never send twice. Completion comes only from the worker and the verifier agreeing on the exact transaction, address, amount and asset; a provider's word is never enough to spend a customer's hold.

@@ -99,6 +99,14 @@ export function jobsFor(pool: pg.Pool, c: WorkerConfig): Job[] {
     );
   }
   jobs.push({ name: "portfolio-snapshots", everyMs: 30 * MINUTE, run: () => snapshotPortfolios(pool) });
+  jobs.push({
+    name: "ledger-verification",
+    everyMs: 30 * MINUTE,
+    run: async () => {
+      const { rows } = await pool.query("select ledger_check_run() as n");
+      if (rows[0].n) throw new Error(`The ledger failed verification: ${rows[0].n} problems`);
+    },
+  });
   jobs.push(
     { name: "notifications", everyMs: 5_000, run: () => pool.query("select notifications_fanout()") },
     { name: "security", everyMs: MINUTE, run: () => pool.query("select security_scan()") },

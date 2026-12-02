@@ -364,6 +364,12 @@ describe("unauthorized actions, for every role", () => {
     ["announcements", ["SUPER_ADMIN", "COMPLIANCE"], (t) => admin.announcements(t)],
     ["retractAnnouncement", ["SUPER_ADMIN", "COMPLIANCE"], (t) => admin.retractAnnouncement(t, id, REASON)],
     ["ANNOUNCEMENT", ["SUPER_ADMIN", "COMPLIANCE"], (t) => admin.requestApproval(t, "ANNOUNCEMENT", {}, REASON)],
+    ["report", ["SUPER_ADMIN", "FINANCE", "AUDITOR"], (t) => admin.report(t, { from: "2026-01-01", to: "2026-01-02" })],
+    [
+      "exportReport",
+      ["SUPER_ADMIN", "FINANCE", "AUDITOR"],
+      (t) => admin.exportReport(t, "POSITION", { from: "2026-01-01", to: "2026-01-02" }),
+    ],
     ["launch", ["SUPER_ADMIN"], (t) => admin.launch(t)],
     ["pauseDeposits", ["SUPER_ADMIN", "FINANCE"], (t) => admin.pauseDeposits(t, id, REASON)],
     ["deactivateAsset", ["SUPER_ADMIN", "FINANCE"], (t) => admin.deactivateAsset(t, id, REASON)],
@@ -416,6 +422,7 @@ describe("unauthorized actions, for every role", () => {
     ["LEDGER_REVERSAL", ["SUPER_ADMIN", "FINANCE"], (t) => admin.requestApproval(t, "LEDGER_REVERSAL", {}, REASON)],
   ];
   const READS = [
+    "report",
     "security",
     "announcements",
     "controls",
@@ -457,7 +464,9 @@ describe("unauthorized actions, for every role", () => {
       for (const [name, allowed, run] of operations) {
         const result = await outcome(run(p.token));
         if (allowed.includes(role))
-          expect(["OK", "NOT_FOUND", "INVALID_INPUT", "STALE"], `${role} ${name}: ${result}`).toContain(result);
+          expect(["OK", "NOT_FOUND", "INVALID_INPUT", "STALE", "UNVERIFIED"], `${role} ${name}: ${result}`).toContain(
+            result,
+          );
         else expect(result, `${role} ${name}`).toBe("FORBIDDEN");
       }
     });

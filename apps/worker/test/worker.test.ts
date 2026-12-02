@@ -62,6 +62,7 @@ describe("configuration", () => {
       "prices",
       "exchange-rates",
       "portfolio-snapshots",
+      "ledger-verification",
       "notifications",
       "security",
       "services",
@@ -73,6 +74,7 @@ describe("configuration", () => {
     expect(names({ MARKET_DATA: "off", KYC_PROVIDER: "SANDBOX", KYC_WEBHOOK_SECRET: "s".repeat(32) })).toEqual([
       "mail",
       "portfolio-snapshots",
+      "ledger-verification",
       "notifications",
       "security",
       "services",

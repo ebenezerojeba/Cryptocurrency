@@ -12,6 +12,7 @@ const ITEMS = [
   ["/app/investments", "investments"],
   ["/app/withdrawals", "withdrawals"],
   ["/app/transactions", "transactions"],
+  ["/app/documents", "documents"],
   ["/app/identity", "identity"],
   ["/app/notifications", "notifications"],
   ["/app/profile", "profile"],

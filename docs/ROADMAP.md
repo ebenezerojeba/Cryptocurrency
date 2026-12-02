@@ -18,8 +18,8 @@ A phase is complete only when its exit tests pass. Every phase also runs lint, t
 | 9 | Signer service, sending on the sandbox, confirmation by both observers, settlement and fees, unknown outcomes, hourly limits | Unknown outcome is not resent; signer rejects altered payload; simulated chain end to end | Done (sandbox only) |
 | 9b | Real custody provider and its testnet; treasury transfers (fees to the company vault, principal to strategies) | Testnet end to end; two people for every transfer | Blocked on D2 |
 | 10a | Email and in-app notifications, preferences, announcements, security centre, security and service monitoring | Each listed event fires once | Done |
-| 10b | Financial reports, exports, receipts, statements (PDF and CSV) | Documents match the ledger | Next |
-| 10c | Support tickets, chat adapter, help centre, academy, announcements, content administration | Ticket access isolation; administrator actions logged | |
+| 10b | Financial reports, exports, receipts, statements (PDF and CSV), scheduled ledger verification | Documents match the ledger | Done |
+| 10c | Support tickets, chat adapter, help centre, academy, announcements, content administration | Ticket access isolation; administrator actions logged | Next |
 | 10d | Referrals, loyalty, transparency centre | Self-referral blocked; rewards only from operating funds; no unevidenced claim can be published | |
 | 11 | Full regression, security review, load and failure tests, dependency audit | No open high-severity findings | |
 | 12 | Deployment, runbooks, backup and restore, incident response, launch checklist | Restore drill; launch gate blocks when an item is missing | |
@@ -114,6 +114,18 @@ Nothing here is needed for Phase 2a except values generated locally. Each servic
 - A database owner can change the environment marker or bypass the gate. Restrict that login in production (Phase 12).
 - A deposit address stays assigned forever, but is hidden while deposits are paused or the customer is not eligible. Coins sent to it then are handled in Phase 5.
 - One malformed-signature guard (the recovery byte) could not be shown to matter on its own: the library rejects the same inputs.
+
+### Added in Phase 10b
+
+- **Investment confirmations and maturity statements do not exist yet**, because investments do not (Phase 6, blocked on D1).
+- Documents and reports need a ledger verification from the last two hours without problems. The worker does one every 30 minutes, so without a worker nothing can be downloaded.
+- Verification reads the whole ledger and audit log each time. It must become incremental before they hold millions of rows (Phase 11).
+- Verification cannot notice a tail that was deleted from both chains. Anchors do (Phase 12 moves them to write-once storage).
+- PDF files use the built-in fonts, which cover Western European letters only. Other names are left out, and the email address identifies the account. CSV files keep every alphabet. PDF files are not tagged for screen readers; the CSV is the accessible form.
+- Documents are in English, in UTC, and carry no currency values and no digital signature. Their tax or legal wording needs review for each country (D3).
+- Reports read the books. Custody is shown as the books have it, next to the last comparison with the custody provider.
+- Exports name customers by ID only. Everyone who may export sees every customer's entries. A file that was downloaded is outside the platform's control.
+- A statement is at most one year and 5,000 transactions, an export at most 100,000 entries. Anything larger is refused, never cut off.
 
 ### Added in Phase 10a
 

@@ -177,6 +177,8 @@ describe("I1 and I3 balances and history", () => {
     expect(Object.fromEntries(r.rows.map((x) => [x.proname, x.roles.sort()]))).toEqual({
       audit_append: ["cp_web", "cp_worker"],
       audit_verify: ["cp_admin", "cp_worker"],
+      ledger_check_run: ["cp_worker"],
+      ledger_verified: ["cp_admin", "cp_web"],
       ledger_verify: ["cp_admin", "cp_worker"],
     });
   });

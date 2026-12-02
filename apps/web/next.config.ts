@@ -5,6 +5,7 @@ export default createNextIntlPlugin("./i18n/request.ts")({
   transpilePackages: [
     "@platform/auth",
     "@platform/ledger",
+    "@platform/reports",
     "@platform/market",
     "@platform/wallet",
     "@platform/withdrawals",

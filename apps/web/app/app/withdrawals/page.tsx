@@ -99,6 +99,17 @@ export default async function Withdrawals({ searchParams }: { searchParams: Prom
                 </div>
               )}
             </dl>
+            {w.status === "COMPLETED" && (
+              <p>
+                {/* A file, not a page: no client navigation. */}
+                <a
+                  href={`/app/documents/receipt/withdrawal/${w.id}`}
+                  className="link inline-flex min-h-11 items-center"
+                >
+                  {t("receipt")}
+                </a>
+              </p>
+            )}
             {OPEN.includes(w.status) && (
               <ActionForm action={cancelRequest} submit={t("cancel")} quiet>
                 <input type="hidden" name="id" value={w.id} />

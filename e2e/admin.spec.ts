@@ -100,6 +100,7 @@ const PAGES: [string, string, string | null][] = [
   ["/", "Overview", null],
   ["/users", "Customers", "users.read"],
   ["/kyc", "Identity", "kyc.review"],
+  ["/reports", "Reports", "reports.read"],
   ["/approvals", "Approvals", "approvals.read"],
   ["/withdrawals", "Withdrawals", "withdrawals.read"],
   ["/controls", "Control center", "controls.read"],

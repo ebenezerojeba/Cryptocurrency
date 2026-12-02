@@ -876,7 +876,8 @@ describe("review", () => {
   });
 });
 
-describe("reconciliation", () => {
+// Each run reconciles every vault in the shared test database, which grows with every earlier test file.
+describe("reconciliation", { timeout: 120_000 }, () => {
   const run = (held: bigint | null | Error) =>
     reconcileAll(worker, async () => {
       if (held instanceof Error) throw held;

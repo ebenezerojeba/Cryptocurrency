@@ -17,7 +17,8 @@
     "skip": "Skip to content",
     "more": "More",
     "notifications": "Notifications",
-    "unread": "{count, plural, one {# unread} other {# unread}}"
+    "unread": "{count, plural, one {# unread} other {# unread}}",
+    "documents": "Documents"
   },
   "theme": {
     "label": "Theme",
@@ -230,7 +231,8 @@
       "INVALID": "Enter the full transaction hash: 64 letters and digits.",
       "NO_ADDRESS": "You have no deposit address on that network.",
       "LIMIT": "You have reported 10 transactions today. Try again tomorrow."
-    }
+    },
+    "receipt": "Download receipt"
   },
   "investments": {
     "title": "Investments",
@@ -325,7 +327,8 @@
       "BLOCKED_IDENTITY": "Your identity must be verified to withdraw.",
       "BLOCKED_PAUSED": "Withdrawals are paused at the moment. Your balance is safe."
     },
-    "transaction": "Transaction"
+    "transaction": "Transaction",
+    "receipt": "Download receipt"
   },
   "transactions": {
     "title": "Transactions",
@@ -338,7 +341,9 @@
     "DEPOSIT": "Deposit credited",
     "DEPOSIT_REVERSAL": "Deposit reversed",
     "WITHDRAWAL_HOLD": "Reserved for withdrawal",
-    "WITHDRAWAL_RELEASE": "Reservation returned"
+    "WITHDRAWAL_RELEASE": "Reservation returned",
+    "WITHDRAWAL_SETTLE": "Withdrawal sent",
+    "WITHDRAWAL_FEE": "Withdrawal fee"
   },
   "identity": {
     "title": "Identity",
@@ -481,6 +486,27 @@
       "DEPOSIT": "Email me when a deposit is detected or credited",
       "WITHDRAWAL": "Email me about withdrawal review progress",
       "ANNOUNCEMENT": "Email me platform announcements"
+    }
+  },
+  "documents": {
+    "title": "Documents",
+    "intro": "Documents are made from the platform's ledger, after it has been verified. They state amounts in each asset and no currency values.",
+    "statement": "Account statement",
+    "from": "From",
+    "to": "To",
+    "pdf": "Download statement (PDF)",
+    "csv": "Download transactions (CSV)",
+    "note": "Whole days in UTC, at most one year. Names in some alphabets cannot be printed in the PDF, which then shows your email address only.",
+    "receipts": "Receipts",
+    "receiptsNote": "Each credited deposit and each completed withdrawal has its own receipt.",
+    "deposits": "Deposits",
+    "withdrawals": "Withdrawals",
+    "error": {
+      "UNVERIFIED": "Documents are not available right now, because the ledger has not been verified recently. Your balances are unchanged. Try again later.",
+      "INVALID_PERIOD": "Choose a period of at most one year that does not end in the future.",
+      "TOO_LARGE": "That period has too many transactions for one document. Choose a shorter one.",
+      "NOT_FOUND": "There is no such document in your account.",
+      "TOO_MANY": "You made many documents in a short time. Wait 15 minutes and try again."
     }
   }
 }

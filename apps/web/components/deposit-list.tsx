@@ -45,6 +45,11 @@ export async function DepositList({ rows, timeZone }: { rows: DepositRow[]; time
                 {d.status === "CONFIRMING"
                   ? t("progress", { done: d.confirmations, needed: String(d.required) })
                   : t(`state.${d.status}`)}
+                {d.status === "CREDITED" && (
+                  <a href={`/app/documents/receipt/deposit/${d.id}`} className="link flex min-h-11 items-center">
+                    {t("receipt")}
+                  </a>
+                )}
               </td>
               <td role="cell" data-label={t("transaction")} className="max-w-40 break-all text-sm">
                 {d.txid}
