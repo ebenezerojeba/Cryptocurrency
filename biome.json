@@ -10,7 +10,8 @@
       "!**/next-env.d.ts",
       "!**/test-results",
       "!docs",
-      "!**/*.sql"
+      "!**/*.sql",
+      "!**/*.snapshot.json"
     ]
   },
   "formatter": {

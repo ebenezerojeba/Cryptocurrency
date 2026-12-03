@@ -1,0 +1,188 @@
+{
+  "address_owners": [
+    "append_only: append_only on DELETE UPDATE",
+    "no_truncate: append_only on TRUNCATE"
+  ],
+  "admin_user_roles": [
+    "admin_role_conflict_check: admin_role_conflict_check on INSERT UPDATE",
+    "no_truncate: append_only on TRUNCATE"
+  ],
+  "announcements": [
+    "announcement_countries: announcement_countries on INSERT",
+    "announcement_guard: announcement_guard on DELETE UPDATE",
+    "no_truncate: append_only on TRUNCATE"
+  ],
+  "approval_requests": [
+    "approval_guard: approval_guard on DELETE UPDATE",
+    "no_truncate: append_only on TRUNCATE"
+  ],
+  "approval_votes": [
+    "append_only: append_only on DELETE UPDATE",
+    "no_truncate: append_only on TRUNCATE"
+  ],
+  "articles": [
+    "article_guard: article_guard on DELETE UPDATE",
+    "no_truncate: append_only on TRUNCATE"
+  ],
+  "asset_networks": [
+    "asset_network_guard: asset_network_guard on INSERT UPDATE",
+    "no_truncate: append_only on TRUNCATE"
+  ],
+  "audit_logs": [
+    "append_only: append_only on DELETE UPDATE",
+    "no_truncate: append_only on TRUNCATE"
+  ],
+  "chain_events": [
+    "chain_event_guard: chain_event_guard on INSERT DELETE UPDATE",
+    "no_truncate: append_only on TRUNCATE"
+  ],
+  "chain_observations": [
+    "no_truncate: append_only on TRUNCATE",
+    "observation_guard: observation_guard on DELETE UPDATE"
+  ],
+  "consents": [
+    "append_only: append_only on DELETE UPDATE",
+    "no_truncate: append_only on TRUNCATE"
+  ],
+  "custody_vaults": [
+    "append_only: append_only on DELETE UPDATE",
+    "no_truncate: append_only on TRUNCATE"
+  ],
+  "deposit_addresses": [
+    "append_only: append_only on DELETE UPDATE",
+    "deposit_address_guard: deposit_address_guard on INSERT",
+    "no_truncate: append_only on TRUNCATE"
+  ],
+  "deposit_screenings": [
+    "append_only: append_only on DELETE UPDATE",
+    "no_truncate: append_only on TRUNCATE"
+  ],
+  "email_outbox": [
+    "outbox_notify: outbox_notify on INSERT"
+  ],
+  "ledger_accounts": [
+    "ledger_account_guard: ledger_account_guard on INSERT DELETE UPDATE",
+    "no_truncate: append_only on TRUNCATE"
+  ],
+  "ledger_checks": [
+    "append_only: append_only on DELETE UPDATE",
+    "no_truncate: append_only on TRUNCATE"
+  ],
+  "ledger_entries": [
+    "append_only: append_only on DELETE UPDATE",
+    "ledger_check_entry: ledger_check on INSERT",
+    "ledger_entry_apply: ledger_entry_apply on INSERT",
+    "no_truncate: append_only on TRUNCATE"
+  ],
+  "ledger_reversal_approvals": [
+    "append_only: append_only on DELETE UPDATE",
+    "no_self_approval: reversal_no_self_approval on INSERT",
+    "no_truncate: append_only on TRUNCATE"
+  ],
+  "ledger_reversal_requests": [
+    "append_only: append_only on DELETE UPDATE",
+    "no_truncate: append_only on TRUNCATE"
+  ],
+  "ledger_transactions": [
+    "append_only: append_only on DELETE UPDATE",
+    "deposit_two_sources: deposit_two_sources on INSERT",
+    "ledger_check_tx: ledger_check on INSERT",
+    "no_truncate: append_only on TRUNCATE",
+    "withdrawal_hold_check: withdrawal_hold_check on INSERT",
+    "withdrawal_settle_check: withdrawal_settle_check on INSERT"
+  ],
+  "legal_documents": [
+    "legal_document_guard: legal_document_guard on DELETE UPDATE",
+    "no_truncate: append_only on TRUNCATE"
+  ],
+  "loyalty_levels": [
+    "loyalty_guard: loyalty_guard on INSERT UPDATE",
+    "no_truncate: append_only on TRUNCATE"
+  ],
+  "networks": [
+    "network_guard: network_guard on UPDATE",
+    "no_truncate: append_only on TRUNCATE"
+  ],
+  "outgoing_observations": [
+    "no_truncate: append_only on TRUNCATE",
+    "observation_guard: observation_guard on DELETE UPDATE"
+  ],
+  "reconciliation_runs": [
+    "append_only: append_only on DELETE UPDATE",
+    "no_truncate: append_only on TRUNCATE"
+  ],
+  "referral_codes": [
+    "append_only: append_only on DELETE UPDATE",
+    "no_truncate: append_only on TRUNCATE"
+  ],
+  "referrals": [
+    "no_truncate: append_only on TRUNCATE",
+    "referral_guard: referral_guard on DELETE UPDATE"
+  ],
+  "security_alerts": [
+    "no_truncate: append_only on TRUNCATE",
+    "security_alert_guard: security_alert_guard on DELETE UPDATE"
+  ],
+  "support_messages": [
+    "append_only: append_only on DELETE UPDATE",
+    "no_truncate: append_only on TRUNCATE"
+  ],
+  "support_tickets": [
+    "no_truncate: append_only on TRUNCATE",
+    "ticket_guard: ticket_guard on DELETE UPDATE"
+  ],
+  "transparency_reports": [
+    "no_truncate: append_only on TRUNCATE",
+    "transparency_guard: transparency_guard on DELETE UPDATE"
+  ],
+  "user_notifications": [
+    "no_truncate: append_only on TRUNCATE",
+    "notification_guard: notification_guard on DELETE UPDATE"
+  ],
+  "user_profiles": [
+    "account_created_notify: account_created_notify on INSERT",
+    "contact_changed_notify: contact_changed_notify on UPDATE",
+    "profile_country_open: profile_country_open on INSERT"
+  ],
+  "user_restrictions": [
+    "no_truncate: append_only on TRUNCATE",
+    "restriction_guard: restriction_guard on DELETE UPDATE"
+  ],
+  "user_security_holds": [
+    "no_truncate: append_only on TRUNCATE",
+    "security_hold_guard: security_hold_guard on DELETE UPDATE"
+  ],
+  "withdrawal_addresses": [
+    "address_removed_notify: address_removed_notify on UPDATE",
+    "no_truncate: append_only on TRUNCATE",
+    "withdrawal_address_guard: withdrawal_address_guard on DELETE UPDATE"
+  ],
+  "withdrawal_events": [
+    "append_only: append_only on DELETE UPDATE",
+    "no_truncate: append_only on TRUNCATE"
+  ],
+  "withdrawal_executions": [
+    "execution_guard: execution_guard on DELETE UPDATE",
+    "no_truncate: append_only on TRUNCATE"
+  ],
+  "withdrawal_pauses": [
+    "no_truncate: append_only on TRUNCATE",
+    "withdrawal_pause_guard: withdrawal_pause_guard on DELETE UPDATE"
+  ],
+  "withdrawal_screenings": [
+    "append_only: append_only on DELETE UPDATE",
+    "no_truncate: append_only on TRUNCATE"
+  ],
+  "withdrawal_votes": [
+    "append_only: append_only on DELETE UPDATE",
+    "no_truncate: append_only on TRUNCATE"
+  ],
+  "withdrawals": [
+    "no_truncate: append_only on TRUNCATE",
+    "withdrawal_approved_check: withdrawal_approved_check on UPDATE",
+    "withdrawal_execution_check: withdrawal_execution_check on UPDATE",
+    "withdrawal_guard: withdrawal_guard on INSERT DELETE UPDATE",
+    "withdrawal_hold_check: withdrawal_hold_check on INSERT UPDATE",
+    "withdrawal_pause_check: withdrawal_pause_check on INSERT UPDATE"
+  ]
+}

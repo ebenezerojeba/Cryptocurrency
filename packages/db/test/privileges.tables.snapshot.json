@@ -1,0 +1,597 @@
+{
+  "cp_admin": {
+    "admin_credentials": [
+      "SELECT"
+    ],
+    "admin_invites": [
+      "SELECT"
+    ],
+    "admin_login_events": [
+      "INSERT",
+      "SELECT"
+    ],
+    "admin_rate_limits": [
+      "DELETE",
+      "INSERT",
+      "SELECT",
+      "UPDATE"
+    ],
+    "admin_role_permissions": [
+      "SELECT"
+    ],
+    "admin_roles": [
+      "SELECT"
+    ],
+    "admin_sessions": [
+      "INSERT",
+      "SELECT"
+    ],
+    "admin_user_roles": [
+      "SELECT"
+    ],
+    "admin_users": [
+      "SELECT"
+    ],
+    "announcements": [
+      "SELECT"
+    ],
+    "approval_kinds": [
+      "SELECT"
+    ],
+    "approval_requests": [
+      "SELECT"
+    ],
+    "approval_votes": [
+      "SELECT"
+    ],
+    "articles": [
+      "SELECT"
+    ],
+    "asset_networks": [
+      "SELECT"
+    ],
+    "assets": [
+      "SELECT"
+    ],
+    "audit_logs": [
+      "SELECT"
+    ],
+    "chain_blocks": [
+      "SELECT"
+    ],
+    "chain_cursors": [
+      "SELECT"
+    ],
+    "chain_events": [
+      "SELECT"
+    ],
+    "chain_observations": [
+      "SELECT"
+    ],
+    "consents": [
+      "SELECT"
+    ],
+    "custody_vaults": [
+      "SELECT"
+    ],
+    "deposit_address_requests": [
+      "SELECT"
+    ],
+    "deposit_addresses": [
+      "SELECT"
+    ],
+    "deposit_claims": [
+      "SELECT"
+    ],
+    "deposit_screenings": [
+      "SELECT"
+    ],
+    "deposits": [
+      "SELECT"
+    ],
+    "fx_snapshots": [
+      "SELECT"
+    ],
+    "jurisdictions": [
+      "SELECT"
+    ],
+    "kyc_records": [
+      "SELECT"
+    ],
+    "launch_items": [
+      "SELECT"
+    ],
+    "ledger_account_kinds": [
+      "SELECT"
+    ],
+    "ledger_accounts": [
+      "SELECT"
+    ],
+    "ledger_checks": [
+      "SELECT"
+    ],
+    "ledger_entries": [
+      "SELECT"
+    ],
+    "ledger_flow_rules": [
+      "SELECT"
+    ],
+    "ledger_reversal_approvals": [
+      "SELECT"
+    ],
+    "ledger_reversal_requests": [
+      "SELECT"
+    ],
+    "ledger_transactions": [
+      "SELECT"
+    ],
+    "legal_documents": [
+      "SELECT"
+    ],
+    "login_events": [
+      "SELECT"
+    ],
+    "loyalty_levels": [
+      "SELECT"
+    ],
+    "networks": [
+      "SELECT"
+    ],
+    "platform_environment": [
+      "SELECT"
+    ],
+    "portfolio_snapshots": [
+      "SELECT"
+    ],
+    "price_snapshots": [
+      "SELECT"
+    ],
+    "reconciliation_runs": [
+      "SELECT"
+    ],
+    "referral_codes": [
+      "SELECT"
+    ],
+    "referral_programme": [
+      "SELECT"
+    ],
+    "referrals": [
+      "SELECT"
+    ],
+    "security_alerts": [
+      "SELECT"
+    ],
+    "service_incidents": [
+      "SELECT"
+    ],
+    "support_messages": [
+      "SELECT"
+    ],
+    "support_tickets": [
+      "SELECT"
+    ],
+    "transparency_reports": [
+      "SELECT"
+    ],
+    "user_profiles": [
+      "SELECT"
+    ],
+    "user_restrictions": [
+      "SELECT"
+    ],
+    "user_security_holds": [
+      "SELECT"
+    ],
+    "users": [
+      "SELECT"
+    ],
+    "wallet_connections": [
+      "SELECT"
+    ],
+    "withdrawal_addresses": [
+      "SELECT"
+    ],
+    "withdrawal_events": [
+      "SELECT"
+    ],
+    "withdrawal_executions": [
+      "SELECT"
+    ],
+    "withdrawal_pauses": [
+      "SELECT"
+    ],
+    "withdrawal_screenings": [
+      "SELECT"
+    ],
+    "withdrawal_votes": [
+      "SELECT"
+    ],
+    "withdrawals": [
+      "SELECT"
+    ],
+    "worker_jobs": [
+      "SELECT"
+    ],
+    "admin_credentials (columns)": [
+      "UPDATE totp_last_step"
+    ],
+    "admin_invites (columns)": [
+      "UPDATE totp_secret"
+    ],
+    "admin_sessions (columns)": [
+      "UPDATE reauth_at",
+      "UPDATE revoked_at",
+      "UPDATE token_hash"
+    ]
+  },
+  "cp_signer": {
+    "platform_environment": [
+      "SELECT"
+    ]
+  },
+  "cp_verifier": {
+    "address_owners": [
+      "SELECT"
+    ],
+    "asset_networks": [
+      "SELECT"
+    ],
+    "chain_blocks": [
+      "SELECT"
+    ],
+    "chain_cursors": [
+      "SELECT"
+    ],
+    "deposit_addresses": [
+      "SELECT"
+    ],
+    "networks": [
+      "SELECT"
+    ],
+    "platform_environment": [
+      "SELECT"
+    ],
+    "worker_jobs": [
+      "INSERT",
+      "SELECT",
+      "UPDATE"
+    ]
+  },
+  "cp_web": {
+    "asset_networks": [
+      "SELECT"
+    ],
+    "assets": [
+      "SELECT"
+    ],
+    "auth_tokens": [
+      "INSERT",
+      "SELECT",
+      "UPDATE"
+    ],
+    "chain_events": [
+      "SELECT"
+    ],
+    "consents": [
+      "INSERT",
+      "SELECT"
+    ],
+    "deposit_addresses": [
+      "SELECT"
+    ],
+    "deposit_claims": [
+      "SELECT"
+    ],
+    "devices": [
+      "INSERT",
+      "SELECT",
+      "UPDATE"
+    ],
+    "email_outbox": [
+      "INSERT"
+    ],
+    "fx_snapshots": [
+      "SELECT"
+    ],
+    "jurisdictions": [
+      "SELECT"
+    ],
+    "ledger_account_kinds": [
+      "SELECT"
+    ],
+    "ledger_accounts": [
+      "SELECT"
+    ],
+    "ledger_entries": [
+      "SELECT"
+    ],
+    "ledger_transactions": [
+      "SELECT"
+    ],
+    "legal_documents": [
+      "SELECT"
+    ],
+    "login_events": [
+      "INSERT",
+      "SELECT"
+    ],
+    "loyalty_levels": [
+      "SELECT"
+    ],
+    "networks": [
+      "SELECT"
+    ],
+    "platform_environment": [
+      "SELECT"
+    ],
+    "portfolio_snapshots": [
+      "SELECT"
+    ],
+    "price_snapshots": [
+      "SELECT"
+    ],
+    "public_custody": [
+      "SELECT"
+    ],
+    "public_incidents": [
+      "SELECT"
+    ],
+    "public_transparency_reports": [
+      "SELECT"
+    ],
+    "published_articles": [
+      "SELECT"
+    ],
+    "rate_limits": [
+      "DELETE",
+      "INSERT",
+      "SELECT",
+      "UPDATE"
+    ],
+    "recovery_codes": [
+      "DELETE",
+      "INSERT",
+      "SELECT",
+      "UPDATE"
+    ],
+    "referral_programme": [
+      "SELECT"
+    ],
+    "user_credentials": [
+      "INSERT",
+      "SELECT",
+      "UPDATE"
+    ],
+    "user_notification_preferences": [
+      "SELECT"
+    ],
+    "user_notifications": [
+      "SELECT"
+    ],
+    "user_profiles": [
+      "INSERT",
+      "SELECT"
+    ],
+    "user_security_holds": [
+      "INSERT",
+      "SELECT",
+      "UPDATE"
+    ],
+    "user_sessions": [
+      "INSERT",
+      "SELECT",
+      "UPDATE"
+    ],
+    "users": [
+      "SELECT"
+    ],
+    "wallet_challenges": [
+      "INSERT",
+      "SELECT"
+    ],
+    "wallet_connections": [
+      "INSERT",
+      "SELECT"
+    ],
+    "withdrawal_addresses": [
+      "SELECT"
+    ],
+    "announcements (columns)": [
+      "SELECT id",
+      "SELECT retracted_at"
+    ],
+    "custody_vaults (columns)": [
+      "SELECT id",
+      "SELECT kind",
+      "SELECT provider"
+    ],
+    "deposit_address_requests (columns)": [
+      "SELECT asset_network_id",
+      "SELECT id",
+      "SELECT status",
+      "SELECT user_id"
+    ],
+    "deposits (columns)": [
+      "SELECT amount",
+      "SELECT asset_network_id",
+      "SELECT confirmations",
+      "SELECT created_at",
+      "SELECT id",
+      "SELECT network_id",
+      "SELECT output_index",
+      "SELECT status",
+      "SELECT txid",
+      "SELECT updated_at",
+      "SELECT user_id"
+    ],
+    "kyc_records (columns)": [
+      "SELECT created_at",
+      "SELECT decided_at",
+      "SELECT expires_at",
+      "SELECT id",
+      "SELECT status",
+      "SELECT user_id"
+    ],
+    "user_profiles (columns)": [
+      "UPDATE fiat",
+      "UPDATE locale",
+      "UPDATE phone",
+      "UPDATE time_zone"
+    ],
+    "user_restrictions (columns)": [
+      "SELECT customer_message",
+      "SELECT lifted_at",
+      "SELECT review_at",
+      "SELECT user_id"
+    ],
+    "users (columns)": [
+      "INSERT created_at",
+      "INSERT email",
+      "UPDATE email_verified_at",
+      "INSERT id"
+    ],
+    "wallet_challenges (columns)": [
+      "UPDATE used_at"
+    ],
+    "wallet_connections (columns)": [
+      "UPDATE removed_at"
+    ],
+    "withdrawal_executions (columns)": [
+      "SELECT status",
+      "SELECT txid",
+      "SELECT withdrawal_id"
+    ],
+    "withdrawals (columns)": [
+      "SELECT address",
+      "SELECT amount",
+      "SELECT asset_network_id",
+      "SELECT created_at",
+      "SELECT customer_message",
+      "SELECT fee",
+      "SELECT id",
+      "SELECT net",
+      "SELECT review_at",
+      "SELECT status",
+      "SELECT updated_at",
+      "SELECT user_id"
+    ]
+  },
+  "cp_worker": {
+    "address_owners": [
+      "SELECT"
+    ],
+    "asset_networks": [
+      "SELECT"
+    ],
+    "assets": [
+      "SELECT"
+    ],
+    "audit_logs": [
+      "SELECT"
+    ],
+    "chain_blocks": [
+      "SELECT"
+    ],
+    "chain_cursors": [
+      "SELECT"
+    ],
+    "chain_events": [
+      "SELECT"
+    ],
+    "chain_observations": [
+      "SELECT"
+    ],
+    "custody_vaults": [
+      "SELECT"
+    ],
+    "deposit_address_requests": [
+      "SELECT"
+    ],
+    "deposit_addresses": [
+      "SELECT"
+    ],
+    "deposit_screenings": [
+      "SELECT"
+    ],
+    "deposits": [
+      "SELECT"
+    ],
+    "email_outbox": [
+      "SELECT",
+      "UPDATE"
+    ],
+    "fx_snapshots": [
+      "INSERT",
+      "SELECT"
+    ],
+    "jurisdictions": [
+      "SELECT"
+    ],
+    "ledger_account_kinds": [
+      "SELECT"
+    ],
+    "ledger_accounts": [
+      "SELECT"
+    ],
+    "ledger_entries": [
+      "SELECT"
+    ],
+    "ledger_transactions": [
+      "SELECT"
+    ],
+    "legal_documents": [
+      "SELECT"
+    ],
+    "networks": [
+      "SELECT"
+    ],
+    "platform_environment": [
+      "SELECT"
+    ],
+    "portfolio_snapshots": [
+      "INSERT",
+      "SELECT"
+    ],
+    "price_snapshots": [
+      "INSERT",
+      "SELECT"
+    ],
+    "reconciliation_runs": [
+      "SELECT"
+    ],
+    "users": [
+      "SELECT"
+    ],
+    "webhook_events": [
+      "INSERT",
+      "SELECT"
+    ],
+    "withdrawal_executions": [
+      "SELECT"
+    ],
+    "withdrawal_screenings": [
+      "SELECT"
+    ],
+    "withdrawals": [
+      "SELECT"
+    ],
+    "worker_jobs": [
+      "INSERT",
+      "SELECT",
+      "UPDATE"
+    ],
+    "deposit_address_requests (columns)": [
+      "UPDATE last_error"
+    ],
+    "kyc_records (columns)": [
+      "SELECT id",
+      "SELECT provider",
+      "SELECT provider_ref",
+      "SELECT status",
+      "SELECT user_id"
+    ],
+    "webhook_events (columns)": [
+      "UPDATE processed_at"
+    ]
+  }
+}

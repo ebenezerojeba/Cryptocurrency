@@ -22,8 +22,8 @@ A phase is complete only when its exit tests pass. Every phase also runs lint, t
 | 10c | Support tickets, chat adapter, help centre, academy, announcements, content administration | Ticket access isolation; administrator actions logged | Done |
 | 10d | Transparency centre, membership levels | No unevidenced claim can be published; no level implies returns | Done |
 | 10e | Referrals: codes, dashboard, fraud checks, rewards from a funded reward account | Self-referral blocked; rewards only from operating funds | Done |
-| 11 | Full regression, security review, load and failure tests, dependency audit | No open high-severity findings | Next |
-| 12 | Deployment, runbooks, backup and restore, incident response, launch checklist | Restore drill; launch gate blocks when an item is missing | |
+| 11 | Full regression, security review, load and failure tests, dependency audit | No open high-severity findings | Done |
+| 12 | Deployment, runbooks, backup and restore, incident response, launch checklist | Restore drill; launch gate blocks when an item is missing | Next |
 
 ## Decisions needed from the business
 
@@ -115,6 +115,10 @@ Nothing here is needed for Phase 2a except values generated locally. Each servic
 - A database owner can change the environment marker or bypass the gate. Restrict that login in production (Phase 12).
 - A deposit address stays assigned forever, but is hidden while deposits are paused or the customer is not eligible. Coins sent to it then are handled in Phase 5.
 - One malformed-signature guard (the recovery byte) could not be shown to matter on its own: the library rejects the same inputs.
+
+### Added in Phase 11
+
+- The security review, its findings and the load and failure results are in [SECURITY_REVIEW.md](SECURITY_REVIEW.md). Four medium findings are accepted for launch with mitigations; none is high. It was done by the developer who built the platform; an independent review is still needed.
 
 ### Added in Phase 10e
 
