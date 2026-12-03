@@ -1,0 +1,10 @@
+{
+  "name": "@platform/ops",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./backup": "./src/backup.ts",
+    "./preflight": "./src/preflight.ts"
+  }
+}

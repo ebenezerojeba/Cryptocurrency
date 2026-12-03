@@ -8,7 +8,16 @@ import { sandboxKyc, signWebhook } from "@platform/compliance";
 import { checkEnvironment } from "@platform/http";
 import pg from "pg";
 import { afterAll, afterEach, beforeEach, describe, expect, inject, it } from "vitest";
-import { becomeLeader, type Job, jobsFor, loop, readWorkerConfig, runJob, webhookServer } from "../src/worker.ts";
+import {
+  becomeLeader,
+  type Job,
+  jobsFor,
+  lateJobs,
+  loop,
+  readWorkerConfig,
+  runJob,
+  webhookServer,
+} from "../src/worker.ts";
 
 const urls = inject("urls");
 const owner = new pg.Pool({ connectionString: urls.migrate });
@@ -317,8 +326,33 @@ describe("webhook endpoint", () => {
     expect((await post(body, {}, "/other")).status).toBe(404);
     expect((await fetch(`${url}/webhooks/kyc`)).status).toBe(404);
   });
+  it("answers a health check with a count of late jobs, and nothing else", async () => {
+    await listen(undefined);
+    const r = await fetch(`${url}/health`);
+    expect([503, 200]).toContain(r.status);
+    expect(await r.text()).toMatch(/^(ok|late: \d+)$/);
+    expect((await fetch(`${url}/health`, { method: "POST" })).status).toBe(404);
+  });
   it("is closed when no identity provider is configured", async () => {
     await listen(undefined);
     expect((await post(JSON.stringify({ id: "a", ref: "b" }))).status).toBe(404);
+  });
+});
+
+describe("health", () => {
+  it("names jobs that have not succeeded within three of their intervals", async () => {
+    const tag = randomUUID();
+    const job = (name: string, everyMs: number): Job => ({ name: `${name}-${tag}`, everyMs, run: async () => {} });
+    const [fresh, stale, never, slow] = [
+      job("fresh", 60_000),
+      job("stale", 60_000),
+      job("never", 60_000),
+      job("slow", 3_600_000),
+    ];
+    await owner.query(
+      "insert into worker_jobs(name,last_ok_at) values ($1, now() - interval '1 minute'), ($2, now() - interval '4 minutes'), ($3, now() - interval '2 hours')",
+      [fresh.name, stale.name, slow.name],
+    );
+    expect(await lateJobs(pool, [fresh, stale, never, slow])).toEqual([stale.name, never.name]);
   });
 });

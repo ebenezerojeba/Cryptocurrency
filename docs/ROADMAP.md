@@ -23,7 +23,7 @@ A phase is complete only when its exit tests pass. Every phase also runs lint, t
 | 10d | Transparency centre, membership levels | No unevidenced claim can be published; no level implies returns | Done |
 | 10e | Referrals: codes, dashboard, fraud checks, rewards from a funded reward account | Self-referral blocked; rewards only from operating funds | Done |
 | 11 | Full regression, security review, load and failure tests, dependency audit | No open high-severity findings | Done |
-| 12 | Deployment, runbooks, backup and restore, incident response, launch checklist | Restore drill; launch gate blocks when an item is missing | Next |
+| 12 | Deployment, runbooks, backup and restore, incident response, launch checklist | Restore drill; launch gate blocks when an item is missing | Done |
 
 ## Decisions needed from the business
 
@@ -84,6 +84,9 @@ Nothing here is needed for Phase 2a except values generated locally. Each servic
 | `npm run test:e2e` | Build, then browser tests (about 9 minutes) |
 | `npm run check` | Lint, type check and all tests |
 | `npm run db:anchor` | Verify both hash chains and record an anchor |
+| `npm run db:backup` | Back up the database, with a manifest of its anchor, counts and fingerprint |
+| `npm run db:drill` | Restore the newest backup into a temporary database and prove it complete |
+| `npm run preflight -- file.env` | Check a production settings file before deployment |
 | `npm run admin:bootstrap -- a@x b@x` | First two super administrators (once) |
 
 ## Known limits after Phase 2
@@ -103,7 +106,7 @@ Nothing here is needed for Phase 2a except values generated locally. Each servic
 - The 2FA and email links need JavaScript.
 - Customer sign-out, session and theme changes return to the security or current page without a confirmation message.
 - Price sources (CoinGecko, open.er-api.com) are wired but were tested only with simulated replies; check their commercial terms before launch.
-- Anchors are a local file until Phase 12 moves them to write-once storage.
+- Anchors are written to a local file. Copying them to write-once storage is a launch gate item (`WRITE_ONCE_ANCHORS`) and still to be automated.
 - KYC has only a labeled sandbox until a provider is chosen (D4).
 
 ### Added in Phase 4
@@ -112,9 +115,18 @@ Nothing here is needed for Phase 2a except values generated locally. Each servic
 - External wallets: browser extensions on Ethereum-compatible networks only. No WalletConnect or mobile wallets, no smart-contract wallets, no Bitcoin or TRON wallets. Tested with a simulated wallet, not a real MetaMask.
 - Solana and other network types need new address rules before they can be added.
 - The launch gate records evidence references that people approve. It cannot judge whether a document is genuine.
-- A database owner can change the environment marker or bypass the gate. Restrict that login in production (Phase 12).
+- A database owner can change the environment marker or bypass the gate. In production that login exists only in the deployment job ([DEPLOYMENT.md](DEPLOYMENT.md)); pre-flight refuses it among the services' settings.
 - A deposit address stays assigned forever, but is hidden while deposits are paused or the customer is not eligible. Coins sent to it then are handled in Phase 5.
 - One malformed-signature guard (the recovery byte) could not be shown to matter on its own: the library rejects the same inputs.
+
+### Added in Phase 12
+
+- How to deploy, operate and recover is in [DEPLOYMENT.md](DEPLOYMENT.md), [RUNBOOKS.md](RUNBOOKS.md) and [LAUNCH_CHECKLIST.md](LAUNCH_CHECKLIST.md). They describe hosting in general terms; no hosting provider has been chosen.
+- The launch gate now has 13 items, including a restore drill, off-site backups, monitoring, incident response, write-once anchors, production secrets and an on-call rota. The gate names every item it needs.
+- Backups are logical dumps (`pg_dump`) with a manifest. A managed database's point-in-time recovery should be used as well; the drill checks dumps only.
+- A restore needs the same database logins to exist on the target server, and a superuser.
+- Pre-flight fails today on any real production settings, because only sandbox providers exist (D2, D4).
+- Copying anchors to write-once storage, and re-encrypting two-factor secrets with a new key, are not automated yet.
 
 ### Added in Phase 11
 
@@ -134,9 +146,9 @@ Nothing here is needed for Phase 2a except values generated locally. Each servic
 
 - **A transparency report is only as good as its issuer.** The platform proves that the document shown is the one approved and unchanged since, not that its contents are true or that the issuer is independent. Staff must check the issuer before requesting.
 - Reports are checked by downloading them from the worker. A publisher that blocks automated downloads cannot be used; the report stays hidden and is withdrawn after 7 days.
-- The download refuses private addresses, but checks the address before connecting. A publisher whose name changes address in between could slip through; the worker should run with no access to internal services (Phase 12).
+- The download refuses private addresses, but checks the address before connecting. A publisher whose name changes address in between could slip through; the worker should run with no access to internal services ([DEPLOYMENT.md](DEPLOYMENT.md)).
 - The public page lists custody by provider name as recorded. Proof of reserves computed by the platform itself is not built: it needs a real custody provider (D2).
-- Availability shows only incidents found by the platform's own monitoring. It does not cover outages of the whole site, which need outside monitoring (Phase 12).
+- Availability shows only incidents found by the platform's own monitoring. It does not cover outages of the whole site, which need outside monitoring on the worker's `/health` and both sites (`MONITORING` launch item).
 - Membership levels count time since identity verification and credited deposits only. Levels are off until two people set them. Benefits are free text checked against a list of words; the list cannot catch every way of implying a return, so the approver must read them.
 - Reduced fees by level are not built. Fees need a decision first (D6), and are fixed per withdrawal policy today.
 - Priority support only reorders the support queue. There is no promised response time.
@@ -158,7 +170,7 @@ Nothing here is needed for Phase 2a except values generated locally. Each servic
 - **Investment confirmations and maturity statements do not exist yet**, because investments do not (Phase 6, blocked on D1).
 - Documents and reports need a ledger verification from the last two hours without problems. The worker does one every 30 minutes, so without a worker nothing can be downloaded.
 - Verification reads the whole ledger and audit log each time. It must become incremental before they hold millions of rows (Phase 11).
-- Verification cannot notice a tail that was deleted from both chains. Anchors do (Phase 12 moves them to write-once storage).
+- Verification cannot notice a tail that was deleted from both chains. Anchors do, once they are kept in write-once storage (`WRITE_ONCE_ANCHORS`).
 - PDF files use the built-in fonts, which cover Western European letters only. Other names are left out, and the email address identifies the account. CSV files keep every alphabet. PDF files are not tagged for screen readers; the CSV is the accessible form.
 - Documents are in English, in UTC, and carry no currency values and no digital signature. Their tax or legal wording needs review for each country (D3).
 - Reports read the books. Custody is shown as the books have it, next to the last comparison with the custody provider.
@@ -168,7 +180,7 @@ Nothing here is needed for Phase 2a except values generated locally. Each servic
 ### Added in Phase 10a
 
 - **Investment and maturity notifications do not exist yet**, because investments do not (Phase 6, blocked on D1).
-- If the worker or the mail server stops, nothing can be emailed, including the alert about it. An external service must watch the worker's health address (Phase 12). Until then, look at the overview page.
+- If the worker or the mail server stops, nothing can be emailed, including the alert about it. An external service must watch the worker's `/health` address, which answers 503 when any job is late.
 - The verifier is watched through the blocks it reads. The signer is watched only through withdrawals that get stuck.
 - Monitoring sees sign-ins and refused administrator actions. It knows nothing about countries of IP addresses, proxies or known bad addresses: that needs a paid provider.
 - An alert is raised within about a minute. Unresolved alerts are updated, not repeated, so closing them matters.
@@ -197,7 +209,7 @@ Nothing here is needed for Phase 2a except values generated locally. Each servic
 - Pausing a country, an asset or a customer needs one person. Emergency and global pauses need a super administrator. Any pause can be extended again and again, each time by someone other than the person who started it, with an alert to all super administrators while it is overdue. Nothing ends a pause automatically.
 - If only one super administrator is reachable, an emergency or global pause cannot be lifted. Appoint at least three.
 - Customers with open requests are emailed. Everyone else affected sees the notice when signed in.
-- The database owner can still remove safeguards. Restrict that login in production (Phase 12).
+- The database owner can still remove safeguards. In production that login is used only by the deployment job, and the privileges and guards snapshots in the tests show any safeguard that disappears.
 
 ### Added in Phase 7
 

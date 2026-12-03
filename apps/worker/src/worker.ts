@@ -293,11 +293,33 @@ async function readBody(req: IncomingMessage): Promise<string | null> {
   return Buffer.concat(chunks).toString("utf8");
 }
 
-/** The only inbound HTTP the worker accepts: signed provider webhooks. Answers carry no detail. */
+/**
+ * Late jobs: those that have not succeeded within three of their intervals, and at least two minutes. Outside
+ * monitoring reads this through /health, because the platform cannot report that it has stopped altogether.
+ */
+export async function lateJobs(pool: pg.Pool, jobs: Job[], now = Date.now()): Promise<string[]> {
+  const { rows } = await pool.query<{ name: string; last_ok_at: Date | null }>(
+    "select name, last_ok_at from worker_jobs",
+  );
+  const ok = new Map(rows.map((r) => [r.name, r.last_ok_at?.getTime() ?? 0]));
+  return jobs.filter((j) => now - (ok.get(j.name) ?? 0) > Math.max(3 * j.everyMs, 120_000)).map((j) => j.name);
+}
+
+/** The only inbound HTTP the worker accepts: signed provider webhooks, and a health check that names nothing. */
 export function webhookServer(pool: pg.Pool, c: WorkerConfig): Server {
+  const jobs = jobsFor(pool, c);
   const server = createServer(async (req, res) => {
     const end = (status: number) => res.writeHead(status, { connection: "close" }).end();
     try {
+      if (req.url === "/health" && req.method === "GET") {
+        const late = await lateJobs(pool, jobs);
+        res.writeHead(late.length ? 503 : 200, {
+          connection: "close",
+          "content-type": "text/plain",
+          "cache-control": "no-store",
+        });
+        return res.end(late.length ? `late: ${late.length}` : "ok");
+      }
       const target =
         req.url === "/webhooks/kyc" && c.kyc
           ? { provider: c.kyc.provider.name, secret: c.kyc.secret }

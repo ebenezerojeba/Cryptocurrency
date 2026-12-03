@@ -34,7 +34,10 @@
     "check": "npm run lint && npm run typecheck && npm test",
     "demo": "node scripts/demo.ts",
     "demo:code": "node scripts/demo.ts code",
-    "local": "node scripts/local.ts"
+    "local": "node scripts/local.ts",
+    "db:backup": "node scripts/backup.ts",
+    "db:drill": "node scripts/restore-drill.ts",
+    "preflight": "node scripts/preflight.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.9",

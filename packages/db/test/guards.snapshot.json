@@ -60,6 +60,10 @@
   "email_outbox": [
     "outbox_notify: outbox_notify on INSERT"
   ],
+  "launch_items": [
+    "launch_item_guard: launch_item_guard on DELETE UPDATE",
+    "no_truncate: append_only on TRUNCATE"
+  ],
   "ledger_accounts": [
     "ledger_account_guard: ledger_account_guard on INSERT DELETE UPDATE",
     "no_truncate: append_only on TRUNCATE"
