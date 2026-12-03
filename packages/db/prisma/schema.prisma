@@ -20,12 +20,21 @@ model admin_users {
   admin_login_events                                          admin_login_events[]
   admin_sessions                                              admin_sessions[]
   admin_user_roles                                            admin_user_roles[]
+  announcements                                               announcements[]
   approval_requests                                           approval_requests[]
   approval_votes                                              approval_votes[]
+  articles                                                    articles[]
   ledger_reversal_approvals                                   ledger_reversal_approvals[]
   ledger_reversal_requests                                    ledger_reversal_requests[]
+  security_alerts                                             security_alerts[]
+  support_messages                                            support_messages[]
+  support_tickets                                             support_tickets[]
+  transparency_reports                                        transparency_reports[]
   user_restrictions_user_restrictions_created_byToadmin_users user_restrictions[]         @relation("user_restrictions_created_byToadmin_users")
   user_restrictions_user_restrictions_lifted_byToadmin_users  user_restrictions[]         @relation("user_restrictions_lifted_byToadmin_users")
+  withdrawal_pauses                                           withdrawal_pauses[]
+  withdrawal_votes                                            withdrawal_votes[]
+  withdrawals                                                 withdrawals[]
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
@@ -44,6 +53,9 @@ model asset_networks {
   withdrawals_enabled      Boolean                    @default(false)
   vault_id                 String?                    @db.Uuid
   version                  Int                        @default(1)
+  high_value               Decimal?                   @db.Decimal(78, 0)
+  daily_limit              Decimal?                   @db.Decimal(78, 0)
+  hourly_limit             Decimal?                   @db.Decimal(78, 0)
   assets                   assets                     @relation(fields: [asset_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   networks                 networks                   @relation(fields: [network_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   custody_vaults           custody_vaults?            @relation(fields: [vault_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
@@ -53,7 +65,11 @@ model asset_networks {
   deposit_addresses        deposit_addresses[]
   deposits                 deposits[]
   ledger_accounts          ledger_accounts[]
+  outgoing_observations    outgoing_observations[]
   reconciliation_runs      reconciliation_runs[]
+  referral_programme       referral_programme[]
+  referrals                referrals[]
+  withdrawals              withdrawals[]
 
   @@unique([asset_id, network_id])
 }
@@ -203,52 +219,65 @@ model ledger_transactions {
   chain_events              chain_events?              @relation(fields: [chain_event_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   ledger_transactions       ledger_transactions?       @relation("ledger_transactionsToledger_transactions", fields: [reverses_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   other_ledger_transactions ledger_transactions?       @relation("ledger_transactionsToledger_transactions")
+  referrals                 referrals?
+  withdrawals               withdrawals?
+
+  @@index([created_at])
 }
 
 model networks {
-  id                 String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  code               String               @unique
-  name               String
-  active             Boolean              @default(false)
-  family             String               @default("EVM")
-  chain_id           BigInt?              @unique(where: raw("(chain_id IS NOT NULL)"))
-  is_test            Boolean              @default(false)
-  address_owners     address_owners[]
-  asset_networks     asset_networks[]
-  chain_cursors      chain_cursors[]
-  chain_events       chain_events[]
-  chain_observations chain_observations[]
-  deposit_claims     deposit_claims[]
-  deposits           deposits[]
+  id                    String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code                  String                  @unique
+  name                  String
+  active                Boolean                 @default(false)
+  family                String                  @default("EVM")
+  chain_id              BigInt?                 @unique(where: raw("(chain_id IS NOT NULL)"))
+  is_test               Boolean                 @default(false)
+  address_owners        address_owners[]
+  asset_networks        asset_networks[]
+  chain_cursors         chain_cursors[]
+  chain_events          chain_events[]
+  chain_observations    chain_observations[]
+  deposit_claims        deposit_claims[]
+  deposits              deposits[]
+  outgoing_observations outgoing_observations[]
+  withdrawal_addresses  withdrawal_addresses[]
 }
 
 /// This model contains an expression index which requires additional setup for migrations. Visit https://pris.ly/d/expression-indexes for more info.
 model users {
-  id                       String                     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  email                    String
-  created_at               DateTime                   @default(now()) @db.Timestamptz(6)
-  status                   String                     @default("ACTIVE")
-  email_verified_at        DateTime?                  @db.Timestamptz(6)
-  address_owners           address_owners[]
-  auth_tokens              auth_tokens[]
-  consents                 consents[]
-  deposit_address_requests deposit_address_requests[]
-  deposit_addresses        deposit_addresses[]
-  deposit_claims           deposit_claims[]
-  deposits                 deposits[]
-  devices                  devices[]
-  kyc_records              kyc_records?
-  ledger_accounts          ledger_accounts[]
-  login_events             login_events[]
-  portfolio_snapshots      portfolio_snapshots[]
-  recovery_codes           recovery_codes[]
-  user_credentials         user_credentials?
-  user_profiles            user_profiles?
-  user_restrictions        user_restrictions?
-  user_security_holds      user_security_holds?
-  user_sessions            user_sessions[]
-  wallet_challenges        wallet_challenges[]
-  wallet_connections       wallet_connections[]
+  id                                     String                          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email                                  String
+  created_at                             DateTime                        @default(now()) @db.Timestamptz(6)
+  status                                 String                          @default("ACTIVE")
+  email_verified_at                      DateTime?                       @db.Timestamptz(6)
+  address_owners                         address_owners[]
+  auth_tokens                            auth_tokens[]
+  consents                               consents[]
+  deposit_address_requests               deposit_address_requests[]
+  deposit_addresses                      deposit_addresses[]
+  deposit_claims                         deposit_claims[]
+  deposits                               deposits[]
+  devices                                devices[]
+  kyc_records                            kyc_records?
+  ledger_accounts                        ledger_accounts[]
+  login_events                           login_events[]
+  portfolio_snapshots                    portfolio_snapshots[]
+  recovery_codes                         recovery_codes[]
+  referral_codes                         referral_codes?
+  referrals_referrals_referred_idTousers referrals?                      @relation("referrals_referred_idTousers")
+  referrals_referrals_referrer_idTousers referrals[]                     @relation("referrals_referrer_idTousers")
+  support_tickets                        support_tickets[]
+  user_credentials                       user_credentials?
+  user_notification_preferences          user_notification_preferences[]
+  user_profiles                          user_profiles?
+  user_restrictions                      user_restrictions?
+  user_security_holds                    user_security_holds?
+  user_sessions                          user_sessions[]
+  wallet_challenges                      wallet_challenges[]
+  wallet_connections                     wallet_connections[]
+  withdrawal_addresses                   withdrawal_addresses[]
+  withdrawals                            withdrawals[]
 }
 
 model admin_credentials {
@@ -274,6 +303,8 @@ model admin_login_events {
   ip          String
   at          DateTime     @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
   admin_users admin_users? @relation(fields: [admin_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([at])
 }
 
 model admin_rate_limits {
@@ -341,17 +372,23 @@ model approval_kinds {
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 model approval_requests {
-  id             String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  kind           String
-  payload        Json
-  reason         String
-  requested_by   String           @db.Uuid
-  created_at     DateTime         @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
-  expires_at     DateTime         @default(dbgenerated("(clock_timestamp() + '72:00:00'::interval)")) @db.Timestamptz(6)
-  status         String           @default("PENDING")
-  approval_kinds approval_kinds   @relation(fields: [kind], references: [kind], onDelete: NoAction, onUpdate: NoAction)
-  admin_users    admin_users      @relation(fields: [requested_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  approval_votes approval_votes[]
+  id                   String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  kind                 String
+  payload              Json
+  reason               String
+  requested_by         String                @db.Uuid
+  created_at           DateTime              @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  expires_at           DateTime              @default(dbgenerated("(clock_timestamp() + '72:00:00'::interval)")) @db.Timestamptz(6)
+  status               String                @default("PENDING")
+  announcements        announcements?
+  approval_kinds       approval_kinds        @relation(fields: [kind], references: [kind], onDelete: NoAction, onUpdate: NoAction)
+  admin_users          admin_users           @relation(fields: [requested_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  approval_votes       approval_votes[]
+  articles             articles?
+  loyalty_levels       loyalty_levels[]
+  referral_programme   referral_programme[]
+  transparency_reports transparency_reports?
+  withdrawal_pauses    withdrawal_pauses[]
 }
 
 model approval_votes {
@@ -478,6 +515,7 @@ model login_events {
   users      users    @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
   @@index([user_id, at(sort: Desc)])
+  @@index([at])
 }
 
 model rate_limits {
@@ -793,4 +831,386 @@ model reconciliation_runs {
   asset_networks   asset_networks @relation(fields: [asset_network_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
   @@index([asset_network_id, id(sort: Desc)])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model announcements {
+  id                 String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  kind               String
+  title              String
+  body               String
+  request_id         String               @unique @db.Uuid
+  published_at       DateTime             @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  delivered_at       DateTime?            @db.Timestamptz(6)
+  retracted_at       DateTime?            @db.Timestamptz(6)
+  retracted_by       String?              @db.Uuid
+  countries          String[]
+  approval_requests  approval_requests    @relation(fields: [request_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  admin_users        admin_users?         @relation(fields: [retracted_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  user_notifications user_notifications[]
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model articles {
+  id                String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  section           String
+  topic             String
+  slug              String
+  locale            String            @default("en")
+  title             String
+  summary           String
+  body              String
+  request_id        String            @unique @db.Uuid
+  published_at      DateTime          @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  superseded_at     DateTime?         @db.Timestamptz(6)
+  retracted_at      DateTime?         @db.Timestamptz(6)
+  retracted_by      String?           @db.Uuid
+  approval_requests approval_requests @relation(fields: [request_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  admin_users       admin_users?      @relation(fields: [retracted_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([section, slug, locale], map: "articles_live", where: raw("((superseded_at IS NULL) AND (retracted_at IS NULL))"))
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model ledger_checks {
+  id         BigInt   @id @default(autoincrement())
+  at         DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  ledger_seq BigInt
+  problems   Int
+  detail     String?
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model loyalty_levels {
+  level             String            @id
+  rank              Int               @unique
+  min_days          Int
+  min_deposits      Int
+  priority_support  Boolean
+  benefits          String[]
+  request_id        String            @db.Uuid
+  approval_requests approval_requests @relation(fields: [request_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model notification_topics {
+  subject  String  @id
+  category String
+  optional Boolean @default(false)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model outgoing_observations {
+  id               BigInt         @id @default(autoincrement())
+  source           String
+  network_id       String         @db.Uuid
+  txid             String
+  output_index     Int
+  asset_network_id String         @db.Uuid
+  address_key      String
+  amount           Decimal        @db.Decimal(78, 0)
+  height           BigInt
+  block_hash       String
+  removed_at       DateTime?      @db.Timestamptz(6)
+  asset_networks   asset_networks @relation(fields: [asset_network_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  networks         networks       @relation(fields: [network_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([source, network_id, txid, output_index], map: "outgoing_observations_live", where: raw("(removed_at IS NULL)"))
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model pause_notices {
+  pause_id          String            @db.Uuid
+  event             String
+  withdrawal_pauses withdrawal_pauses @relation(fields: [pause_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([pause_id, event])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model referral_codes {
+  user_id    String   @id @db.Uuid
+  code       String   @unique
+  created_at DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  users      users    @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model referral_programme {
+  id                Int               @id
+  active            Boolean
+  asset_network_id  String?           @db.Uuid
+  reward            Decimal?          @db.Decimal(78, 0)
+  min_deposit       Decimal?          @db.Decimal(78, 0)
+  within_days       Int?
+  hold_days         Int?
+  monthly_cap       Int?
+  request_id        String            @db.Uuid
+  asset_networks    asset_networks?   @relation(fields: [asset_network_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  approval_requests approval_requests @relation(fields: [request_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model referrals {
+  referred_id                        String               @id @db.Uuid
+  referrer_id                        String               @db.Uuid
+  ip                                 String
+  created_at                         DateTime             @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  status                             String               @default("PENDING")
+  reason                             String?
+  asset_network_id                   String?              @db.Uuid
+  reward                             Decimal?             @db.Decimal(78, 0)
+  available_at                       DateTime?            @db.Timestamptz(6)
+  decided_at                         DateTime?            @db.Timestamptz(6)
+  transaction_id                     String?              @unique @db.Uuid
+  asset_networks                     asset_networks?      @relation(fields: [asset_network_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users_referrals_referred_idTousers users                @relation("referrals_referred_idTousers", fields: [referred_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users_referrals_referrer_idTousers users                @relation("referrals_referrer_idTousers", fields: [referrer_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  ledger_transactions                ledger_transactions? @relation(fields: [transaction_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([referrer_id, created_at(sort: Desc)])
+  @@index([status])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model security_alerts {
+  id          String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  kind        String
+  subject     String
+  user_id     String?      @db.Uuid
+  admin_id    String?      @db.Uuid
+  events      Int
+  created_at  DateTime     @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  last_at     DateTime     @db.Timestamptz(6)
+  resolved_at DateTime?    @db.Timestamptz(6)
+  resolved_by String?      @db.Uuid
+  note        String?
+  admin_users admin_users? @relation(fields: [resolved_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([kind, subject], map: "security_alerts_open", where: raw("(resolved_at IS NULL)"))
+}
+
+model service_incidents {
+  id         BigInt    @id @default(autoincrement())
+  name       String    @unique(map: "service_incidents_open", where: raw("(ended_at IS NULL)"))
+  detail     String
+  started_at DateTime  @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  ended_at   DateTime? @db.Timestamptz(6)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model support_messages {
+  id              String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  ticket_id       String          @db.Uuid
+  admin_id        String?         @db.Uuid
+  internal        Boolean         @default(false)
+  body            String
+  created_at      DateTime        @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  admin_users     admin_users?    @relation(fields: [admin_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  support_tickets support_tickets @relation(fields: [ticket_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([ticket_id, created_at])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model support_tickets {
+  id               String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  number           BigInt             @unique @default(autoincrement())
+  user_id          String             @db.Uuid
+  category         String
+  subject          String
+  status           String             @default("OPEN")
+  assigned_to      String?            @db.Uuid
+  created_at       DateTime           @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  updated_at       DateTime           @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  closed_at        DateTime?          @db.Timestamptz(6)
+  support_messages support_messages[]
+  admin_users      admin_users?       @relation(fields: [assigned_to], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users            users              @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([status, updated_at])
+  @@index([user_id, updated_at(sort: Desc)])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model transparency_reports {
+  id                String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  kind              String
+  title             String
+  issuer            String
+  summary           String
+  period_end        DateTime          @db.Date
+  document_url      String
+  document_sha256   Bytes
+  request_id        String            @unique @db.Uuid
+  published_at      DateTime          @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  checked_at        DateTime?         @db.Timestamptz(6)
+  verified_at       DateTime?         @db.Timestamptz(6)
+  failed_at         DateTime?         @db.Timestamptz(6)
+  failure           String?
+  retracted_at      DateTime?         @db.Timestamptz(6)
+  retracted_by      String?           @db.Uuid
+  approval_requests approval_requests @relation(fields: [request_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  admin_users       admin_users?      @relation(fields: [retracted_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model user_notification_preferences {
+  user_id  String  @db.Uuid
+  category String
+  email    Boolean
+  users    users   @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([user_id, category])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model user_notifications {
+  id              String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id         String         @db.Uuid
+  category        String
+  subject         String
+  body            String
+  announcement_id String?        @db.Uuid
+  created_at      DateTime       @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  read_at         DateTime?      @db.Timestamptz(6)
+  announcements   announcements? @relation(fields: [announcement_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([user_id, announcement_id])
+  @@index([user_id, created_at(sort: Desc)])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model withdrawal_addresses {
+  id          String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id     String        @db.Uuid
+  network_id  String        @db.Uuid
+  address     String
+  address_key String
+  label       String
+  created_at  DateTime      @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  usable_at   DateTime      @default(dbgenerated("(clock_timestamp() + '24:00:00'::interval)")) @db.Timestamptz(6)
+  removed_at  DateTime?     @db.Timestamptz(6)
+  networks    networks      @relation(fields: [network_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users       users         @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  withdrawals withdrawals[]
+
+  @@unique([user_id, network_id, address_key], map: "withdrawal_addresses_active", where: raw("(removed_at IS NULL)"))
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model withdrawal_events {
+  id            BigInt      @id @default(autoincrement())
+  withdrawal_id String      @db.Uuid
+  status        String
+  actor_type    String
+  actor_id      String?     @db.Uuid
+  note          String?
+  at            DateTime    @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  withdrawals   withdrawals @relation(fields: [withdrawal_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([withdrawal_id, id])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model withdrawal_executions {
+  key           String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  withdrawal_id String      @unique(map: "withdrawal_executions_one", where: raw("(status <> 'ABORTED'::text)")) @db.Uuid
+  round         Int
+  terms         Bytes
+  status        String      @default("CLAIMED")
+  provider      String?
+  provider_ref  String?
+  txid          String?     @unique(map: "withdrawal_executions_txid", where: raw("(txid IS NOT NULL)"))
+  network_fee   Decimal     @default(0) @db.Decimal(78, 0)
+  last_error    String?
+  claimed_at    DateTime    @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  updated_at    DateTime    @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  withdrawals   withdrawals @relation(fields: [withdrawal_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([withdrawal_id, round])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model withdrawal_pauses {
+  id                String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  scope             String
+  target            String
+  category          String
+  customer_message  String
+  reason            String
+  review_at         DateTime           @db.Timestamptz(6)
+  started_by        String             @db.Uuid
+  started_at        DateTime           @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  ended_at          DateTime?          @db.Timestamptz(6)
+  end_request       String?            @db.Uuid
+  pause_notices     pause_notices[]
+  approval_requests approval_requests? @relation(fields: [end_request], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  admin_users       admin_users        @relation(fields: [started_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([scope, target], map: "withdrawal_pauses_open", where: raw("(ended_at IS NULL)"))
+}
+
+model withdrawal_screenings {
+  withdrawal_id String      @id @db.Uuid
+  provider      String
+  flags         String[]
+  at            DateTime    @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  withdrawals   withdrawals @relation(fields: [withdrawal_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+model withdrawal_transitions {
+  a String
+  b String
+
+  @@id([a, b])
+}
+
+model withdrawal_votes {
+  withdrawal_id String      @db.Uuid
+  round         Int
+  admin_id      String      @db.Uuid
+  terms         Bytes
+  note          String
+  at            DateTime    @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  admin_users   admin_users @relation(fields: [admin_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  withdrawals   withdrawals @relation(fields: [withdrawal_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([withdrawal_id, round, admin_id])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model withdrawals {
+  id                    String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id               String                 @db.Uuid
+  asset_network_id      String                 @db.Uuid
+  address_id            String                 @db.Uuid
+  address               String
+  amount                Decimal                @db.Decimal(78, 0)
+  fee                   Decimal                @db.Decimal(78, 0)
+  net                   Decimal                @db.Decimal(78, 0)
+  request_key           String
+  hold_id               String                 @unique @db.Uuid
+  status                String                 @default("REQUESTED")
+  round                 Int                    @default(1)
+  risks                 String[]
+  approvals_needed      Int
+  customer_message      String?
+  review_at             DateTime?              @db.Timestamptz(6)
+  reviewer              String?                @db.Uuid
+  created_at            DateTime               @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  updated_at            DateTime               @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  withdrawal_events     withdrawal_events[]
+  withdrawal_executions withdrawal_executions?
+  withdrawal_screenings withdrawal_screenings?
+  withdrawal_votes      withdrawal_votes[]
+  withdrawal_addresses  withdrawal_addresses   @relation(fields: [address_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  asset_networks        asset_networks         @relation(fields: [asset_network_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  ledger_transactions   ledger_transactions    @relation(fields: [hold_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  admin_users           admin_users?           @relation(fields: [reviewer], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users                 users                  @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([user_id, request_key])
+  @@index([status])
+  @@index([user_id, created_at(sort: Desc)])
 }
