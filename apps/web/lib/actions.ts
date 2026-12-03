@@ -58,9 +58,11 @@ export async function register(_: FormState, form: FormData): Promise<FormState>
         country: text(form, "country"),
         timeZone: text(form, "timeZone"),
         acceptedDocumentIds: form.getAll("document").filter((d) => typeof d === "string"),
+        referralCode: await getCookie("referral"),
       },
       await request(),
     );
+    await clearCookie("referral");
     return { ok: (await getTranslations("register"))("checkEmail") };
   });
 }

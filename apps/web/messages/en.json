@@ -23,7 +23,8 @@
     "help": "Help",
     "academy": "Academy",
     "membership": "Membership",
-    "transparency": "Transparency"
+    "transparency": "Transparency",
+    "referrals": "Referrals"
   },
   "theme": {
     "label": "Theme",
@@ -348,7 +349,8 @@
     "WITHDRAWAL_HOLD": "Reserved for withdrawal",
     "WITHDRAWAL_RELEASE": "Reservation returned",
     "WITHDRAWAL_SETTLE": "Withdrawal sent",
-    "WITHDRAWAL_FEE": "Withdrawal fee"
+    "WITHDRAWAL_FEE": "Withdrawal fee",
+    "REFERRAL_REWARD": "Referral reward"
   },
   "identity": {
     "title": "Identity",
@@ -673,5 +675,41 @@
       "PLATINUM": "Platinum"
     },
     "how": "Your level is worked out each time you open this page, from how long your identity has been verified and how many of your deposits were credited. It goes down if your verification lapses or your account is restricted."
+  },
+  "referrals": {
+    "title": "Referrals",
+    "closed": "Referrals are not open at the moment.",
+    "invite": "Invite someone",
+    "terms": "When someone you invite opens an account, verifies their identity and has at least {deposit} on {network} credited within {days, plural, one {# day} other {# days}}, you receive {reward}, {hold, plural, =0 {straight away} one {# day later} other {# days later}}. Rewards are paid from the company's own funds, never from other customers' money.",
+    "code": "Your code",
+    "link": "Your link",
+    "rules": "We check that you and the person you invite are not the same person or household. At most {cap, plural, one {# reward is} other {# rewards are}} paid in 30 days; any more wait until the limit allows. A reward can be stopped before it is paid if the invitation looks wrong.",
+    "yours": "Your invitations",
+    "count": {
+      "invited": "Invited",
+      "eligible": "Eligible",
+      "rewarded": "Rewarded"
+    },
+    "empty": "No one has joined with your code yet.",
+    "joined": "Joined",
+    "status": "Status",
+    "reward": "Reward",
+    "state": {
+      "PENDING": "Waiting for identity verification and deposits.",
+      "QUALIFIED": "Eligible. The reward is paid",
+      "REWARDED": "Rewarded.",
+      "REJECTED": "Not eligible.",
+      "EXPIRED": "Not completed in time."
+    },
+    "from": "from {date}.",
+    "reason": {
+      "SAME_PERSON": "The accounts appear to belong to the same person.",
+      "SAME_PHONE": "The accounts share a phone number.",
+      "SAME_NETWORK": "The accounts were opened from the same network.",
+      "REFERRER_INELIGIBLE": "Your account must be active and verified when the reward is paid.",
+      "REFERRED_INELIGIBLE": "The invited account is no longer active or verified.",
+      "STAFF": "Stopped after a review."
+    },
+    "privacy": "For their privacy, we do not show who joined with your code."
   }
 }

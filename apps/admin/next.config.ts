@@ -8,6 +8,7 @@ export default {
     "@platform/reports",
     "@platform/support",
     "@platform/transparency",
+    "@platform/referrals",
     "@platform/http",
     "@platform/ui",
   ],

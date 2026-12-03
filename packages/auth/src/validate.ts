@@ -11,6 +11,8 @@ export interface Registration {
   country: string; // ISO 3166-1 alpha-2 country of residence
   timeZone: string;
   acceptedDocumentIds: string[];
+  /** From a referral link. Unknown codes are ignored. */
+  referralCode?: string | undefined;
 }
 
 export const FIAT = ["USD", "EUR", "GBP", "NGN"] as const;

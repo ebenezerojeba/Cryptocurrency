@@ -6,8 +6,13 @@ import { cache } from "react";
 import { clientIp } from "./config";
 import { services } from "./server";
 
-export type CookieName = "session" | "device" | "challenge";
-const MAX_AGE: Record<CookieName, number> = { session: 12 * 3600, device: 365 * 86400, challenge: 300 };
+export type CookieName = "session" | "device" | "challenge" | "referral";
+const MAX_AGE: Record<CookieName, number> = {
+  session: 12 * 3600,
+  device: 365 * 86400,
+  challenge: 300,
+  referral: 30 * 86400,
+};
 
 // The __Host- prefix makes browsers refuse the cookie unless it is Secure and bound to this exact host.
 const named = (name: CookieName) => (services().config.secure ? `__Host-${name}` : name);

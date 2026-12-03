@@ -21,8 +21,8 @@ A phase is complete only when its exit tests pass. Every phase also runs lint, t
 | 10b | Financial reports, exports, receipts, statements (PDF and CSV), scheduled ledger verification | Documents match the ledger | Done |
 | 10c | Support tickets, chat adapter, help centre, academy, announcements, content administration | Ticket access isolation; administrator actions logged | Done |
 | 10d | Transparency centre, membership levels | No unevidenced claim can be published; no level implies returns | Done |
-| 10e | Referrals: codes, dashboard, fraud checks, rewards from a funded reward account | Self-referral blocked; rewards only from operating funds | Next |
-| 11 | Full regression, security review, load and failure tests, dependency audit | No open high-severity findings | |
+| 10e | Referrals: codes, dashboard, fraud checks, rewards from a funded reward account | Self-referral blocked; rewards only from operating funds | Done |
+| 11 | Full regression, security review, load and failure tests, dependency audit | No open high-severity findings | Next |
 | 12 | Deployment, runbooks, backup and restore, incident response, launch checklist | Restore drill; launch gate blocks when an item is missing | |
 
 ## Decisions needed from the business
@@ -115,6 +115,16 @@ Nothing here is needed for Phase 2a except values generated locally. Each servic
 - A database owner can change the environment marker or bypass the gate. Restrict that login in production (Phase 12).
 - A deposit address stays assigned forever, but is hidden while deposits are paused or the customer is not eligible. Coins sent to it then are handled in Phase 5.
 - One malformed-signature guard (the recovery byte) could not be shown to matter on its own: the library rejects the same inputs.
+
+### Added in Phase 10e
+
+- **Referrals are off until two people open the programme, and rewards need fee revenue first.** Only fee revenue the platform has already earned on the same asset and network can be set aside, so a new platform cannot pay rewards until withdrawals have earned fees. Topping the fund up from company money held elsewhere needs an operating vault and a real custody provider (D2).
+- Money set aside in the reward fund cannot be moved back to fee revenue yet.
+- Only the person who invites is rewarded, in one asset on one network. The invited customer receives nothing.
+- Fraud checks compare name and date of birth, phone number, and whether the invited account registered from an address the referrer registered from. Device fingerprinting is not built: device tokens are unique per account, so a shared device cannot be seen. Staff can stop any referral before it is paid.
+- A reward is not taken back if the invited customer's deposit is later reversed. The waiting period before paying exists to make that unlikely; set it with this in mind.
+- Codes do not expire and cannot be changed. A referral link stores the code in a cookie for 30 days; it is used only if an account is created in that browser.
+- Referral promotions may be regulated as financial promotions, and rewards may be taxable, in some countries (D3).
 
 ### Added in Phase 10d
 

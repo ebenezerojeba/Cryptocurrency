@@ -123,6 +123,7 @@ const APP_PAGES = [
   "/documents?error=UNVERIFIED",
   "/support",
   "/membership",
+  "/referrals",
   "/notifications",
   "/notifications?category=SECURITY",
   "/profile",

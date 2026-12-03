@@ -435,6 +435,14 @@ describe("unauthorized actions, for every role", () => {
       (t) => admin.requestApproval(t, "TRANSPARENCY_PUBLISH", {}, REASON),
     ],
     ["loyaltyLevels", ["SUPER_ADMIN", "COMPLIANCE"], (t) => admin.loyaltyLevels(t)],
+    ["referrals", ["SUPER_ADMIN", "FINANCE", "COMPLIANCE", "AUDITOR"], (t) => admin.referrals(t)],
+    ["rejectReferral", ["SUPER_ADMIN", "FINANCE"], (t) => admin.rejectReferral(t, id, REASON)],
+    [
+      "REFERRAL_PROGRAMME",
+      ["SUPER_ADMIN", "FINANCE"],
+      (t) => admin.requestApproval(t, "REFERRAL_PROGRAMME", {}, REASON),
+    ],
+    ["REWARD_FUNDING", ["SUPER_ADMIN", "FINANCE"], (t) => admin.requestApproval(t, "REWARD_FUNDING", {}, REASON)],
     ["LOYALTY_LEVELS", ["SUPER_ADMIN", "COMPLIANCE"], (t) => admin.requestApproval(t, "LOYALTY_LEVELS", {}, REASON)],
     [
       "ARTICLE_PUBLISH",
@@ -443,6 +451,7 @@ describe("unauthorized actions, for every role", () => {
     ],
   ];
   const READS = [
+    "referrals",
     "transparencyReports",
     "loyaltyLevels",
     "tickets",

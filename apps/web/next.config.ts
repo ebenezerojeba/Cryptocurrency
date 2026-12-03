@@ -8,6 +8,7 @@ export default createNextIntlPlugin("./i18n/request.ts")({
     "@platform/reports",
     "@platform/support",
     "@platform/transparency",
+    "@platform/referrals",
     "@platform/market",
     "@platform/wallet",
     "@platform/withdrawals",

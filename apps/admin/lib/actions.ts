@@ -481,3 +481,33 @@ export const requestLoyalty = async (_: FormState, f: FormData): Promise<FormSta
   }
   return ask(f, "LOYALTY_LEVELS", { levels });
 };
+
+// ---------- referrals ----------
+
+const AMOUNTS = "Amounts must be plain numbers above zero, with no more decimals than the asset has.";
+export const requestReferralProgramme = async (_: FormState, f: FormData): Promise<FormState> => {
+  if (text(f, "active") !== "yes") return ask(f, "REFERRAL_PROGRAMME", { active: false });
+  const [pairId = "", d = "0"] = text(f, "pair").split("|");
+  const reward = toUnits(text(f, "reward"), Number(d));
+  const minDeposit = toUnits(text(f, "minDeposit"), Number(d));
+  if (!reward || !minDeposit || reward === "0" || minDeposit === "0") return { error: AMOUNTS };
+  return ask(f, "REFERRAL_PROGRAMME", {
+    active: true,
+    pairId,
+    reward,
+    minDeposit,
+    withinDays: Number(text(f, "withinDays")),
+    holdDays: Number(text(f, "holdDays")),
+    monthlyCap: Number(text(f, "monthlyCap")),
+  });
+};
+export const requestRewardFunding = async (_: FormState, f: FormData): Promise<FormState> => {
+  const [pairId = "", d = "0"] = text(f, "pair").split("|");
+  const amount = toUnits(text(f, "amount"), Number(d));
+  if (!amount || amount === "0") return { error: AMOUNTS };
+  return ask(f, "REWARD_FUNDING", { pairId, amount });
+};
+export const rejectReferral = async (_: FormState, f: FormData): Promise<FormState> =>
+  attempt(f, "Rejected. Nothing will be paid for it.", (t) =>
+    services().admin.rejectReferral(t, text(f, "id"), text(f, "note")),
+  );

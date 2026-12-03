@@ -191,6 +191,7 @@ const KINDS: Record<string, string> = {
   WITHDRAWAL_RELEASE: "Reservation returned",
   WITHDRAWAL_SETTLE: "Withdrawal sent",
   WITHDRAWAL_FEE: "Withdrawal fee",
+  REFERRAL_REWARD: "Referral reward",
 };
 const kindName = (k: string) => KINDS[k] ?? k;
 const signed = (v: bigint, d: number) => (v === 0n ? "" : `${v > 0n ? "+" : ""}${decimal(v, d)}`);

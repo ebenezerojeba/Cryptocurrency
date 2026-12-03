@@ -114,6 +114,7 @@ const PAGES: [string, string, string | null][] = [
   ["/content", "Help centre and academy", "content.manage"],
   ["/transparency", "Transparency reports", "transparency.manage"],
   ["/loyalty", "Membership levels", "loyalty.manage"],
+  ["/referrals", "Referrals", "referrals.read"],
   ["/legal", "Legal documents", "legal.manage"],
   ["/admins", "Administrators", "admins.manage"],
   ["/audit", "Audit log", "audit.read"],

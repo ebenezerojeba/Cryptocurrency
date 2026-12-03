@@ -66,7 +66,9 @@ export type ApprovalKind =
   | "ANNOUNCEMENT"
   | "ARTICLE_PUBLISH"
   | "TRANSPARENCY_PUBLISH"
-  | "LOYALTY_LEVELS";
+  | "LOYALTY_LEVELS"
+  | "REFERRAL_PROGRAMME"
+  | "REWARD_FUNDING";
 
 const CODES =
   /^(UNAUTHENTICATED|FORBIDDEN|REAUTH_REQUIRED|INVALID_TOKEN|INVALID_INPUT|NOT_FOUND|NOT_PENDING|SELF_APPROVAL|REQUESTER_INELIGIBLE|APPROVAL_REQUIRED|STALE|KYC_INCOMPLETE|CONFLICTING_ROLES|LAST_SUPER_ADMINS|SANDBOX_ON_REAL_NETWORK|ALREADY_PAUSED|TOO_EARLY|SEEN_ON_CHAIN|OBSERVERS_BEHIND)\b/;
@@ -665,6 +667,32 @@ export function createAdmin({ pool, encryptionKey, origin, issuer, now = Date.no
       "loyalty.manage",
       "select level, min_days, min_deposits, priority_support, benefits from loyalty_levels order by rank",
     );
+  /** The programme, what can be paid from on each pair, and recent referrals with both customers named. */
+  async function referrals(token: string) {
+    const list = (text: string) => read(token, "referrals.read", text);
+    const [programme] = await list(
+      `select p.active, p.asset_network_id as pair, a.symbol, w.name as network, n.decimals, p.reward::text,
+              p.min_deposit::text, p.within_days, p.hold_days, p.monthly_cap
+       from referral_programme p left join asset_networks n on n.id = p.asset_network_id
+       left join assets a on a.id = n.asset_id left join networks w on w.id = n.network_id where p.id = 1`,
+    );
+    const funds = await list(
+      `select n.id as pair, a.symbol, w.name as network, n.decimals,
+              coalesce(sum(l.balance) filter (where l.kind = 'FEE_REVENUE'), 0)::text as fees,
+              coalesce(sum(l.balance) filter (where l.kind = 'REWARD_FUND'), 0)::text as fund
+       from asset_networks n join assets a on a.id = n.asset_id join networks w on w.id = n.network_id
+       left join ledger_accounts l on l.asset_network_id = n.id and l.kind in ('FEE_REVENUE', 'REWARD_FUND')
+       where a.active and w.active group by n.id, a.symbol, w.name, n.decimals order by a.symbol, w.name`,
+    );
+    const recent = await list(
+      `select f.referred_id, f.status, f.reason, f.created_at, f.available_at, f.decided_at, f.reward::text, a.symbol,
+              n.decimals, r.email as referrer_email, d.email as referred_email
+       from referrals f join users r on r.id = f.referrer_id join users d on d.id = f.referred_id
+       left join asset_networks n on n.id = f.asset_network_id left join assets a on a.id = n.asset_id
+       order by f.created_at desc limit 200`,
+    );
+    return { programme: programme ?? null, funds, recent };
+  }
   const listAdmins = (token: string) =>
     read(
       token,
@@ -752,6 +780,8 @@ export function createAdmin({ pool, encryptionKey, origin, issuer, now = Date.no
     transparencyReports,
     retractTransparency: action<[id: string, reason: string], void>("transparency_retract", 2),
     loyaltyLevels,
+    referrals,
+    rejectReferral: action<[referredId: string, note: string], void>("referral_reject", 2),
   };
 }
 

@@ -37,6 +37,8 @@ const TITLES: Record<string, string> = {
   ARTICLE_PUBLISH: "Publish a help or academy article",
   TRANSPARENCY_PUBLISH: "Publish a transparency report",
   LOYALTY_LEVELS: "Change membership levels",
+  REFERRAL_PROGRAMME: "Change the referral programme",
+  REWARD_FUNDING: "Set fee revenue aside for referral rewards",
   LAUNCH_ITEM: "Record launch evidence",
   LEDGER_REVERSAL: "Reverse an orphaned deposit",
 };

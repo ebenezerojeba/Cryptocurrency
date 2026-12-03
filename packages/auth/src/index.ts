@@ -297,6 +297,9 @@ export function createAuth({ pool, encryptionKey, origin, issuer, now = () => ne
       for (const d of documents) {
         await c.query("insert into consents values ($1,$2,$3,$4)", [userId, d.id, now(), r.ip]);
       }
+      if (input.referralCode) {
+        await c.query("select referral_attach($1, $2, $3)", [userId, input.referralCode.slice(0, 20), r.ip]);
+      }
       await sendVerification(c, userId, email);
       await log(c, userId, "auth.registered", { country: input.country, ip: r.ip });
     });

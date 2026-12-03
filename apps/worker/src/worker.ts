@@ -122,6 +122,7 @@ export function jobsFor(pool: pg.Pool, c: WorkerConfig): Job[] {
     },
   });
   jobs.push({ name: "support", everyMs: 60 * MINUTE, run: () => pool.query("select support_housekeeping()") });
+  jobs.push({ name: "referrals", everyMs: 10 * MINUTE, run: () => pool.query("select referrals_process()") });
   jobs.push({
     name: "transparency",
     everyMs: 10 * MINUTE,
