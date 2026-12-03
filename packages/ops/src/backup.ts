@@ -176,7 +176,9 @@ export async function drill(superuserUrl: string, manifestPath: string): Promise
     await admin.query(`create database ${name}`);
     const t = target(withDatabase(superuserUrl, name));
     try {
-      await run(pgBin("pg_restore"), [...t.args, "--exit-on-error", "--dbname", name, file], {
+      // Rows are reloaded with the guards paused: they were checked when first written, and loading them in table
+      // order would otherwise trip checks that look across tables. The checks below verify the result instead.
+      await run(pgBin("pg_restore"), [...t.args, "--exit-on-error", "--disable-triggers", "--dbname", name, file], {
         env: t.env,
         maxBuffer: 1024 * 1024 * 64,
       });

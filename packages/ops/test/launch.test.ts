@@ -47,6 +47,10 @@ describe("launch gate", () => {
         "RESTORE_DRILL",
         "WRITE_ONCE_ANCHORS",
       ]);
+      // Other test files may have recorded every item; start from none, inside this rolled-back transaction.
+      await c.query("set local session_replication_role = replica");
+      await c.query("update launch_items set evidence = null, approved_at = null");
+      await c.query("set local session_replication_role = origin");
       expect(await ready(c)).toBe(false);
       for (const item of items) {
         await c.query("savepoint each");
